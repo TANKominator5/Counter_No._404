@@ -11,24 +11,23 @@
 [ext_resource type="Material" path="res://resources/materials/terrazzo_floor_pbr.tres" id="9_floor_finish"]
 [ext_resource type="Material" path="res://resources/materials/cream_upper_wall_pbr.tres" id="10_upper_finish"]
 [ext_resource type="Material" path="res://resources/materials/green_lower_wall_pbr.tres" id="11_lower_finish"]
+[ext_resource type="LightmapGIData" path="res://resources/office_lighting.res" id="12_bake"]
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_exit"]
-size = Vector3(1.2, 2.0, 0.35)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_reception"]
-size = Vector3(11.95, 2.0, 3.8)
+[sub_resource type="BoxShape3D" id="BoxShape3D_education"]
+size = Vector3(14.74, 2.0, 11.69)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_middle"]
-size = Vector3(4.85, 2.0, 4.45)
+size = Vector3(14.74, 2.0, 13.79)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_north"]
-size = Vector3(4.85, 2.0, 4.2)
+size = Vector3(14.74, 2.0, 13.04)
 
 [node name="OfficeFloor" type="Node3D"]
 script = ExtResource("1_greybox")
 floor_material = ExtResource("9_floor_finish")
 upper_wall_material = ExtResource("10_upper_finish")
 lower_wall_material = ExtResource("11_lower_finish")
+baked_lighting = ExtResource("12_bake")
 fixed_window_model = ExtResource("7_window")
 fluorescent_fitting_model = ExtResource("8_fitting")
 
@@ -40,125 +39,118 @@ fluorescent_fitting_model = ExtResource("8_fitting")
 
 [node name="North" type="Node3D" parent="WindowOpenings"]
 
-[node name="VerificationWindow" type="Marker3D" parent="WindowOpenings/North"]
-position = Vector3(3.7, 1.1, -6.9)
-rotation = Vector3(0, 3.1415927, 0)
-
 [node name="West" type="Node3D" parent="WindowOpenings"]
 
-[node name="RecordsWindow" type="Marker3D" parent="WindowOpenings/West"]
-position = Vector3(-6.1, 1.1, -4.22)
-rotation = Vector3(0, -1.5707963, 0)
-
-[node name="WaitingWindow" type="Marker3D" parent="WindowOpenings/West"]
-position = Vector3(-6.1, 1.1, -0.1)
-rotation = Vector3(0, -1.5707963, 0)
-
-[node name="ReceptionWindow" type="Marker3D" parent="WindowOpenings/West"]
-position = Vector3(-6.1, 1.1, 4.3)
-rotation = Vector3(0, -1.5707963, 0)
+[node name="East" type="Node3D" parent="WindowOpenings"]
 
 [node name="Furnishings" type="Node3D" parent="."]
 
 [node name="WaitingBenchNorth" parent="Furnishings" instance=ExtResource("3_bench")]
-position = Vector3(-4.75, 0, -1.98)
+position = Vector3(9, 0, 8.3)
 rotation = Vector3(0, 3.1415927, 0)
 
 [node name="WaitingBenchSouth" parent="Furnishings" instance=ExtResource("3_bench")]
-position = Vector3(-4.75, 0, 1.63)
+position = Vector3(9, 0, 16.5)
+
+[node name="WaitingBenchEast" parent="Furnishings" instance=ExtResource("3_bench")]
+position = Vector3(17.5, 0, 12.4)
+rotation = Vector3(0, 1.5707963, 0)
+
+[node name="EducationFiles" parent="Furnishings" instance=ExtResource("4_cabinet")]
+position = Vector3(-15.5, 0, 6.96)
+rotation = Vector3(0, 3.1415927, 0)
+
+[node name="ApprovalFiles" parent="Furnishings" instance=ExtResource("4_cabinet")]
+position = Vector3(15.5, 0, -6.99)
+rotation = Vector3(0, 3.1415927, 0)
+
+[node name="IdentityFiles" parent="Furnishings" instance=ExtResource("4_cabinet")]
+position = Vector3(17.8, 0, -19.5)
+rotation = Vector3(0, 1.5707963, 0)
 
 [node name="RecordsCabinet" parent="Furnishings" instance=ExtResource("4_cabinet")]
-position = Vector3(-5.64, 0, -5.75)
+position = Vector3(-17.8, 0, -19.5)
 rotation = Vector3(0, -1.5707963, 0)
 
-[node name="WaitingDoor" parent="Furnishings" instance=ExtResource("5_door")]
-position = Vector3(-1.13, 0, -0.5)
+[node name="XeroxDoor" parent="Furnishings" instance=ExtResource("5_door")]
+position = Vector3(-3.4, 0, 2.6)
 rotation = Vector3(0, -1.5707963, 0)
 
 [node name="SeniorDoor" parent="Furnishings" instance=ExtResource("5_door")]
-position = Vector3(1.13, 0, -0.5)
+position = Vector3(3.4, 0, 2.6)
 rotation = Vector3(0, 1.5707963, 0)
 
 [node name="RecordsDoor" parent="Furnishings" instance=ExtResource("5_door")]
-position = Vector3(-1.13, 0, -4.1)
+position = Vector3(-3.4, 0, -11.2)
 rotation = Vector3(0, -1.5707963, 0)
 
 [node name="VerificationDoor" parent="Furnishings" instance=ExtResource("5_door")]
-position = Vector3(1.13, 0, -4.1)
+position = Vector3(3.4, 0, -11.2)
 rotation = Vector3(0, 1.5707963, 0)
 
 [node name="Markers" type="Node3D" parent="."]
 
 [node name="Spawn" type="Marker3D" parent="Markers"]
-position = Vector3(0, 0.06, 7.34)
+position = Vector3(0, 0.06, 21.4)
 
 [node name="Receptionist" type="Marker3D" parent="Markers"]
-position = Vector3(-2.55, 0, 4.0)
+position = Vector3(-12, 0, 9.35)
 
 [node name="Desk" parent="Markers/Receptionist" instance=ExtResource("2_desk")]
 position = Vector3(0, 0, 0.72)
 
 [node name="RecordsClerk" type="Marker3D" parent="Markers"]
-position = Vector3(-3.7, 0, -5.72)
+position = Vector3(-12, 0, -17.75)
 
 [node name="Desk" parent="Markers/RecordsClerk" instance=ExtResource("2_desk")]
 position = Vector3(0, 0, 0.72)
 
 [node name="VerificationOfficer" type="Marker3D" parent="Markers"]
-position = Vector3(3.7, 0, -5.72)
+position = Vector3(12, 0, -17.75)
 
 [node name="Desk" parent="Markers/VerificationOfficer" instance=ExtResource("2_desk")]
 position = Vector3(0, 0, 0.72)
 
 [node name="SeniorOfficer" type="Marker3D" parent="Markers"]
-position = Vector3(3.7, 0, -1.98)
+position = Vector3(12, 0, -4.55)
 
 [node name="Desk" parent="Markers/SeniorOfficer" instance=ExtResource("2_desk")]
 position = Vector3(0, 0, 0.72)
 
 [node name="Departments" type="Node3D" parent="."]
 
-[node name="Reception" type="Area3D" parent="Departments"]
-position = Vector3(0, 1, 4.13)
+[node name="Education" type="Area3D" parent="Departments"]
+position = Vector3(-10.85, 1, 12.375)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="Collision" type="CollisionShape3D" parent="Departments/Reception"]
-shape = SubResource("BoxShape3D_reception")
+[node name="Collision" type="CollisionShape3D" parent="Departments/Education"]
+shape = SubResource("BoxShape3D_education")
 
-[node name="Records" type="Area3D" parent="Departments"]
-position = Vector3(-3.57, 1, -4.7)
+[node name="Housing" type="Area3D" parent="Departments"]
+position = Vector3(-10.85, 1, -14.1)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="Collision" type="CollisionShape3D" parent="Departments/Records"]
+[node name="Collision" type="CollisionShape3D" parent="Departments/Housing"]
 shape = SubResource("BoxShape3D_north")
 
-[node name="Verification" type="Area3D" parent="Departments"]
-position = Vector3(3.57, 1, -4.7)
+[node name="CivilianIdentification" type="Area3D" parent="Departments"]
+position = Vector3(10.85, 1, -14.1)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="Collision" type="CollisionShape3D" parent="Departments/Verification"]
+[node name="Collision" type="CollisionShape3D" parent="Departments/CivilianIdentification"]
 shape = SubResource("BoxShape3D_north")
 
-[node name="Senior" type="Area3D" parent="Departments"]
-position = Vector3(3.57, 1, -0.18)
+[node name="MainApproval" type="Area3D" parent="Departments"]
+position = Vector3(10.85, 1, -0.525)
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="Collision" type="CollisionShape3D" parent="Departments/Senior"]
+[node name="Collision" type="CollisionShape3D" parent="Departments/MainApproval"]
 shape = SubResource("BoxShape3D_middle")
-
-[node name="ExitZone" type="Area3D" parent="."]
-position = Vector3(0, 1, 7.88)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-
-[node name="Collision" type="CollisionShape3D" parent="ExitZone"]
-shape = SubResource("BoxShape3D_exit")

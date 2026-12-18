@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("1")
 npc_id = &"receptionist"
-speaker = "Receptionist"
-department = "Reception"
-action_text = "Speak to the Receptionist"
-quest_id = &"permission_to_apply"
-ready_lines = Array[String](["Scholarship approval? You need a Certificate of Administrative Eligibility. Before applying for approval, you must first obtain permission to submit an application.", "Please obtain Form 17-B from Records, on the left just past the Waiting Room. The waiting is optional at this stage."])
-completed_lines = Array[String](["For Form 17-B, turn left after the Waiting Room. If your certificate has already been signed, you can leave by the same door you came in."])
+speaker = "Education Officer"
+department = "Education Department  /  01"
+action_text = "Speak to education officer"
+ready_lines = Array[String](["I’ll need your birth certificate number and high school ID. Both are on your request letter."])
+completed_lines = Array[String](["Here’s your High School Certificate. Keep the original and take a copy to Main Approval."])

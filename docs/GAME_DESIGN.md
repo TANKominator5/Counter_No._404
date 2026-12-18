@@ -1,39 +1,35 @@
 # Counter No. 404 — design
 
-The Office of Academic Claims handles scholarship applications. To get theirs
-approved, the applicant needs a Certificate of Administrative Eligibility: a
-certificate that grants permission to be processed. The office is entirely fictional.
+The player enters a fictional government office carrying an Approval Request
+Letter. It is the reference for the student's personal and school details.
 
 ## The applicant's route
 
-1. Reception explains **Permission to Apply** and sends the player to Records.
-2. The records clerk issues **Form 17-B** directly in **The Correct Form**.
-3. Verification takes the issued form and replaces it with **Verified Form 17-B**
-   in **Proof of Correctness**.
-4. The senior officer checks the verified form and issues and displays the
-   **Certificate of Administrative Eligibility** in **The Final Signature**.
-5. **Freedom, Pending Approval** ends when the applicant crosses the entrance
-   threshold on the way out with the certificate.
+Start at Main Approval (04). The main officer opens the file and reveals one
+requirement at a time. Only revealed missions appear in the journal.
 
-The supplied plan puts reception to the south, the waiting room and Records on
-the west, and the senior office and Verification on the east of a north–south
-corridor. Department signs and notices do the wayfinding. The waiting room is
-optional, as waiting is the one thing the office does not need to enforce.
+1. **High School Certificate:** At Education (01), inspect the letter and enter
+   the Birth Certificate Number and High School ID. Use any Xerox machine
+   and file the photocopy with the main officer.
+2. **Residential Certificate:** Compare Housing's record (02) with the letter.
+   Request a Revocation and Correction Form and supply both spellings. The old
+   record stays in the folder marked revoked. Copy and file the corrected certificate.
+3. **Civilian ID:** Attach both originals at Civilian Identification (03),
+   confirm the personal information and submit. Collect the card after printing.
+4. **Final approval:** Present the ID and letter at Main Approval. The officer
+   checks them alongside the two filed photocopies and returns the signed letter.
+   The receipt offers a restart or a return to the main menu.
 
 ## Technical decisions
 
-- Godot 4.8 stable, GDScript and Forward+. One continuous scene with a reusable
+- Godot 4.7, GDScript and Forward+. One continuous scene with a reusable
   `CharacterBody3D` controller.
 - Collision layers separate architecture, player, and aim targets. A single
-  camera ray includes both world and interaction layers. Doors are open greybox
-  openings during the first milestone.
+  camera ray includes both world and interaction layers, including the copiers.
 - One scene-owned application session owns the quest state and document folder.
-  Authored quest/item/conversation data is separate from NPC and UI code.
-  Finishing a conversation commits its quest event; dismissing it is safe.
-- A certificate stays with the applicant through the ending. Verification replaces
-  the form in a single update. The verified form is retained after the officer
-  signs the certificate. Departments visited counts distinct administrative
-  rooms entered; documents processed counts paperwork issued or stamped.
+  `QuestManager` validates the forms, maintains separate applicant and officer
+  inventories and creates fresh document resources for each session.
+- Departments visited counts distinct administrative rooms entered.
   Processing time counts time in control of the player, excluding open panels.
 - The UI is printed-office ephemera: dark ink and muted green on cream stock,
   with thin rules for form fields and burgundy reserved for official stamps.
@@ -57,10 +53,10 @@ the questline. No save system is required for this slice.
 
 ## Running from source
 
-Open `project.godot` in the standard Godot 4.8 editor and press F5. The separate
+Open `project.godot` in the standard Godot 4.7 editor and press F5. The separate
 controller sandbox is `scenes/levels/controller_test.tscn`.
 
-From the project root, with `godot` pointing to the standard 4.8 console
+From the project root, with `godot` pointing to the standard 4.7 console
 executable:
 
 ```powershell

@@ -16,4 +16,3 @@ position = Vector3(0, 0.91, 0)
 shape = SubResource("CapsuleShape_employee")
 
 [node name="VisualAnchor" type="Node3D" parent="."]
-rotation = Vector3(0, 3.1415927, 0)

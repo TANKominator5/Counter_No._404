@@ -1,6 +1,14 @@
 extends SceneTree
 
 const OFFICE := preload("res://scenes/levels/office.tscn")
+const SOUTH := Vector2(0, 14.8)
+const MIDDLE := Vector2(0, 2.6)
+const NORTH := Vector2(0, -11.2)
+const EDUCATION := Vector2(-12, 11)
+const APPROVAL := Vector2(12, -2.9)
+const HOUSING := Vector2(-12, -16.1)
+const IDENTITY := Vector2(12, -16.1)
+const XEROX := Vector2(-12, -4.2)
 
 var _office: OfficeSession
 var _player: FirstPersonPlayer
@@ -23,7 +31,7 @@ func _run() -> void:
 	var corridor_tone: AudioStreamPlayer3D = _office.get_node("CorridorAmbience")
 	_check(office_tone.playing and (office_tone.stream as AudioStreamOggVorbis).loop, "Office room tone starts and loops")
 	_check(corridor_tone.playing and (corridor_tone.stream as AudioStreamOggVorbis).loop, "Corridor room tone starts and loops")
-	for door in ["WaitingDoor", "SeniorDoor", "RecordsDoor", "VerificationDoor"]:
+	for door in ["XeroxDoor", "SeniorDoor", "RecordsDoor", "VerificationDoor"]:
 		var path := "Furnishings/%s/Model/InteriorDoor/DoorLeaf" % door
 		var leaf := _office.office.get_node_or_null(path) as MeshInstance3D
 		_check(
@@ -44,8 +52,8 @@ func _run() -> void:
 func _check_window_colliders() -> void:
 	var openings := _office.office.get_node("WindowOpenings")
 	var world := _player.get_world_3d().direct_space_state
-	var windows := openings.find_children("*", "Marker3D")
-	_check(windows.size() == 4, "All four parts of the office have their planned window")
+	var windows := openings.find_children("*", "Marker3D", true, false)
+	_check(windows.size() == 24, "All exterior window banks are installed")
 	for marker: Marker3D in windows:
 		var center := marker.global_position + Vector3.UP * 0.6
 		var inward := -marker.global_basis.z
@@ -63,74 +71,135 @@ func _playthrough() -> void:
 	_check(not _player.controls_enabled, "Escape pauses first-person controls")
 	await _press(&"pause")
 	_check(_player.controls_enabled, "Escape resumes first-person controls")
-	await _walk_to(Vector2(0, 7.95))
+	await _walk_to(Vector2(0, 21.85))
 	_check(_player.controls_enabled, "Early departure does not open the completion screen")
-	await _walk_to(Vector2(0, 5.65))
-	await _walk_to(Vector2(-2.55, 5.65))
+	await _walk_to(Vector2(0, 12.4))
+	await _walk_to(Vector2(11, 12.4))
+	_check(_office.departments_visited.is_empty(), "Waiting area is separate from Education")
+	await _capture("waiting_area")
+	await _walk_to(Vector2(0, 12.4))
+	await _enter(SOUTH, EDUCATION)
 	await _check_reception_occlusion()
-	await _talk("Receptionist", 2, true)
-	_check(_office.quests.current.id == &"permission_to_apply", "Esc dismisses dialogue without completing it")
-	await _talk("Receptionist", 2)
-	_check(_office.quests.current.id == &"correct_form", "Reception advances the quest")
+	await _talk("Receptionist", 1)
+	_check(_office.quests.active(&"intake"), "Education cannot start the application")
 	await _press(&"journal")
 	_check(not _player.controls_enabled, "J opens a modal journal")
 	await _capture("journal")
 	await _press(&"journal")
 	_check(_player.controls_enabled, "J closes the journal")
 
-	await _walk_to(Vector2(0, 5.65))
-	await _walk_to(Vector2(0, 1.1))
+	await _leave(SOUTH)
+	await _walk_to(Vector2(0, 5.3))
 	_player.rotation.y = -PI / 2
 	Input.action_press("move_forward")
-	await _ticks(45)
+	await _ticks(90)
 	Input.action_release("move_forward")
 	await _ticks(9)
-	_check(_player.position.x > 0.3 and _player.position.x < 0.9, "The player slides to a stop at the partition")
-	await _walk_to(Vector2(0, 1.1))
-	await _walk_to(Vector2(0, -0.5))
-	_player.view_camera.look_at(Vector3(-1.13, 1.1, -0.5))
-	await _capture("waiting_door")
-	await _walk_to(Vector2(-3.2, -0.5))
-	_player.view_camera.look_at(Vector3(-6.1, 1.7, -0.1))
-	await _capture("waiting_room")
-	await _walk_to(Vector2(0, -0.5))
-	await _walk_to(Vector2(0, -4.1))
-	await _walk_to(Vector2(3.7, -4.1))
-	await _talk("VerificationOfficer", 1)
-	_check(_office.quests.current.id == &"correct_form", "Verification without paperwork leaves the Records quest active")
-
-	await _walk_to(Vector2(-3.7, -4.1))
-	await _talk("RecordsClerk", 2)
+	_check(_player.position.x > 2.8 and _player.position.x < 3.2, "The player slides to a stop at the partition")
+	await _walk_to(Vector2(0, 5.3))
+	await _walk_to(MIDDLE)
+	_player.view_camera.look_at(Vector3(-3.4, 1.1, 2.6))
+	await _capture("xerox_door")
+	await _enter(MIDDLE, APPROVAL)
+	await _talk("SeniorOfficer", 2, true)
+	_check(_office.quests.active(&"intake"), "Esc cancels intake")
+	await _talk("SeniorOfficer", 2)
+	_check(_office.quests.active(&"school"), "Main officer opens the school mission")
+	await _leave(MIDDLE)
+	await _enter(SOUTH, EDUCATION)
 	await _press(&"documents")
 	_check(not _player.controls_enabled, "Tab opens paperwork inspection")
 	await _capture("documents")
 	await _press(&"documents")
 	_check(_player.controls_enabled, "Tab restores player input")
+	await _talk("Receptionist", 1)
+	await _click("Inspect Approval Request Letter")
+	await _fill("wrong", "wrong")
+	_check(not _office.quests.inventory.valid(&"school"), "Rejected numbers allow retry")
+	await _capture("numbers")
+	await _fill(QuestManager.BIRTH_NUMBER, QuestManager.SCHOOL_ID)
+	await _press(&"interact")
+	await _leave(SOUTH)
+	await _copy_and_file()
+	_check(_office.quests.active(&"housing"), "Housing is revealed after the first copy")
+	await _enter(NORTH, HOUSING)
 	await _talk("RecordsClerk", 1)
-	_check(_office.quests.inventory.contents().size() == 1, "Repeat collection does not add a form")
-
-	await _walk_to(Vector2(3.7, -4.1))
-	await _talk("VerificationOfficer", 2)
-	var documents := _office.quests.inventory.contents()
-	_check(documents.size() == 1 and documents[0].id == &"verified_form_17b", "Verified form replaces the original")
-	await _walk_to(Vector2(0, -4.1))
-	await _walk_to(Vector2(0, -0.5))
-	await _walk_to(Vector2(3.7, -0.5))
-	await _talk("SeniorOfficer", 2)
-	_check(not _player.controls_enabled, "Final approval opens the certificate")
+	await _capture("record")
+	await _click("Request Revocation and Correction Form")
+	await _fill(QuestManager.RECORDED_NAME, QuestManager.FULL_NAME)
+	await _press(&"interact")
+	_check(_office.quests.inventory.get_item(&"record").status == "Revoked", "Old record is revoked")
+	await _leave(NORTH)
+	await _copy_and_file()
+	await _enter(NORTH, IDENTITY)
+	await _talk("VerificationOfficer", 1)
+	var options := _office.interface._form.find_children("*", "CheckBox", true, false)
+	for i in [0, 2, 4]:
+		options[i].button_pressed = true
+	await _capture("id_application")
+	await _click("Submit package")
+	_check(_office.quests.id_remaining > 0, "ID printer started")
+	await _ticks(190)
+	await _click("Collect Civilian ID")
+	await _press(&"interact")
+	await _leave(NORTH)
+	await _enter(MIDDLE, APPROVAL)
+	await _talk("SeniorOfficer", 0)
+	await _click("Submit for approval")
 	var stamp: AudioStreamPlayer3D = _office.get_node("ApprovalAudio")
 	_check(stamp.playing and not (stamp.stream as AudioStreamOggVorbis).loop, "Approval triggers the one-shot stamp")
-	await _capture("certificate")
+	await _press(&"interact")
 	await _press(&"pause")
-	_check(_player.controls_enabled, "Closing the certificate restores controls")
-
-	await _walk_to(Vector2(0, -0.5))
-	await _walk_to(Vector2(0, 7.6))
-	_check(not _player.controls_enabled, "Exterior threshold opens the definitive completion screen")
-	_check(_office.quests.current == null, "All five quests are complete")
+	_check(not _player.controls_enabled, "Completion keeps controls locked")
+	_check(_office.quests.inventory.valid(&"approved"), "Approved letter is returned at the desk")
 	_check(_office.departments_visited.size() == 4, "All four administrative departments are counted once")
-	_check(_office.quests.documents_processed == 3, "Completion counts three paperwork transactions")
 	await _capture("completion")
+	await _click("Main menu")
+	await process_frame
+	_check(current_scene.scene_file_path == "res://scenes/ui/main_menu.tscn", "Main menu is accessible after approval")
+
+
+func _enter(hall: Vector2, destination: Vector2) -> void:
+	await _walk_to(hall)
+	await _walk_to(Vector2(destination.x, hall.y))
+	await _walk_to(destination)
+
+
+func _leave(hall: Vector2) -> void:
+	await _walk_to(Vector2(_player.position.x, hall.y))
+	await _walk_to(hall)
+
+
+func _copy_and_file() -> void:
+	await _enter(MIDDLE, XEROX)
+	_player.view_camera.look_at(Vector3(-12, 0.94, -5.6))
+	await _ticks(3)
+	await _capture("xerox_room")
+	await _press(&"interact")
+	await _click("Generate photocopy")
+	await _click("Close")
+	await _leave(MIDDLE)
+	await _enter(MIDDLE, APPROVAL)
+	await _talk("SeniorOfficer", 0)
+	await _click("File photocopy")
+	await _press(&"interact")
+	await _leave(MIDDLE)
+
+
+func _fill(a: String, b: String) -> void:
+	var fields := _office.interface._form.find_children("*", "LineEdit", true, false)
+	fields[0].text = a
+	fields[1].text = b
+	await _click("Submit")
+
+
+func _click(caption: String) -> void:
+	for button: Button in _office.interface._form.find_children("*", "Button", true, false):
+		if button.text == caption and button.is_visible_in_tree() and not button.disabled:
+			button.pressed.emit()
+			await _ticks(2)
+			return
+	_check(false, "Expected an enabled button: " + caption)
 
 
 func _walk_to(destination: Vector2) -> void:

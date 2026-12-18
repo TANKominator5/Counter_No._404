@@ -5,10 +5,8 @@
 [resource]
 script = ExtResource("1")
 npc_id = &"verification_officer"
-speaker = "Verification Officer"
-department = "Document Verification"
-action_text = "Speak to the Verification Officer"
-quest_id = &"proof_of_correctness"
-ready_lines = Array[String](["Your application appears to be complete. This is highly unusual.", "Verified. Take the stamped original to the Senior Administrative Office, next on your left on this side as you head back toward Reception. Do not fold it through the stamp."])
-blocked_lines = Array[String](["I cannot verify an absent original. For a Form 17-B, start at Reception, then collect it from Records across the corridor."])
-completed_lines = Array[String](["The red mark is the verification. Further marks do not make it more verified."])
+speaker = "Identification Officer"
+department = "Civilian Identification Department  /  03"
+action_text = "Speak to ID officer"
+ready_lines = Array[String](["Attach your original school and corrected residential certificates. Check your details before you sign."])
+completed_lines = Array[String](["Here’s your Civilian ID. Take it and your request letter to the main officer."])

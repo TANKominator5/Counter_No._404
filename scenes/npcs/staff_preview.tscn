@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/npcs/staff_preview.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/staff.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/props/employee_desk.tscn" id="3"]
+
+[sub_resource type="Environment" id="studio"]
+background_mode = 1
+background_color = Color(0.17, 0.22, 0.23, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.92, 0.97, 1, 1)
+ambient_light_energy = 0.38
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="floor"]
+albedo_color = Color(0.18, 0.24, 0.24, 1)
+
+[sub_resource type="PlaneMesh" id="plane"]
+material = SubResource("floor")
+size = Vector2(100, 100)
+
+[node name="StaffPreview" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Staff" parent="." instance=ExtResource("2")]
+motion = "Writing"
+
+[node name="Desk" parent="." instance=ExtResource("3")]
+position = Vector3(0, 0, 0.72)
+
+[node name="Studio" type="WorldEnvironment" parent="."]
+environment = SubResource("studio")
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("plane")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-42, -32, 0)
+light_energy = 0.74
+shadow_enabled = true
+
+[node name="RimLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-25, 150, 0)
+light_energy = 0.32
+
+[node name="Orbit" type="Node3D" parent="."]
+position = Vector3(0, 0.89, 0.2)
+rotation_degrees = Vector3(-22, -40, 0)
+
+[node name="Camera" type="Camera3D" parent="Orbit"]
+position = Vector3(0, 0, 3.2)
+fov = 38.0
+
+[node name="Controls" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 18.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
+theme_override_constants/outline_size = 5
+text = "1  Writing     2  Idle     3  Walk     4  Hasty walk\nTab  Change uniform     Drag  Rotate     Scroll  Zoom"

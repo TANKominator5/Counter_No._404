@@ -17,6 +17,15 @@ func contents() -> Array[DocumentData]:
 	return _owned.values()
 
 
+func get_item(id: StringName) -> DocumentData:
+	return _owned.get(id)
+
+
+func valid(id: StringName) -> bool:
+	var item := get_item(id)
+	return item != null and item.status != "Revoked"
+
+
 func exchange(submitted: Array[StringName], rewards: Array[DocumentData]) -> void:
 	for id in submitted:
 		_owned.erase(id)

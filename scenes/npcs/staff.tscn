@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/npcs/staff.gd" id="1_staff"]
+[ext_resource type="PackedScene" path="res://assets/models/characters/staff.glb" id="2_rig"]
+
+[node name="Staff" type="Node3D"]
+script = ExtResource("1_staff")
+
+[node name="Rig" parent="." instance=ExtResource("2_rig")]
+
+[node name="WritingProps" type="Node3D" parent="."]

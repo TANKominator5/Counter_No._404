@@ -13,7 +13,7 @@ const HASTY_SPEED := 1.68 / 0.72
 
 @export_enum("receptionist", "records_clerk", "verification_officer", "senior_officer")
 var uniform: String = "receptionist"
-@export_enum("Idle", "Writing", "Walk", "HastyWalk") var motion: String = "Idle"
+@export_enum("Idle", "Writing", "Listening", "Walk", "HastyWalk") var motion: String = "Idle"
 
 @onready var player: AnimationPlayer = $Rig/AnimationPlayer
 @onready var _pen := BoneAttachment3D.new()
@@ -25,21 +25,57 @@ func _ready() -> void:
 	play(motion)
 
 
+func set_up_counter() -> void:
+	# Writing mat on the visitor side of the counter and a spare ballpoint.
+	_block(self, Vector3(0.24, 0.763, 0.864), Vector3(0.59, 0.005, 0.45), Color("#21463e"))
+	for x in [-0.046, 0.526]:
+		_block(self, Vector3(x, 0.766, 0.864), Vector3(0.001, 0.0004, 0.43), Color("#987a48"))
+	_block(self, Vector3(0.412, 0.772, 0.91), Vector3(0.01, 0.01, 0.143), Color("#152d61"))
+	_block(self, Vector3(0.412, 0.772, 0.887), Vector3(0.011, 0.011, 0.005), Color("#d9b46d"))
+	_block(self, Vector3(0.412, 0.778, 0.862), Vector3(0.003, 0.002, 0.036), Color("#d9b46d"))
+	_block(self, Vector3(0.412, 0.772, 0.987), Vector3(0.004, 0.004, 0.012), Color("#333738"))
+
+
 func set_uniform(id: StringName) -> void:
 	uniform = id
 	var fabric := StandardMaterial3D.new()
 	fabric.albedo_texture = UNIFORMS[id]
-	fabric.roughness = 0.85
+	fabric.albedo_color = Color("#e1ded9")
+	fabric.vertex_color_use_as_albedo = true
+	fabric.roughness = 0.91
+	fabric.metallic_specular = 0.18
 	$Rig/Skeleton3D/Staff.material_override = fabric
+	var selected := UNIFORMS.keys().find(id)
+	for i in UNIFORMS.size():
+		var portrait: MeshInstance3D = $Rig/Skeleton3D.get_node("Portrait%d" % i)
+		portrait.visible = i == selected
+		portrait.material_override = fabric
 
 
-func play(clip: StringName) -> void:
+func play(clip: StringName, blend := 0.0) -> void:
 	motion = clip
-	$WritingProps.visible = clip == &"Writing"
+	$WritingProps.visible = clip in [&"Writing", &"Listening"]
 	_pen.visible = $WritingProps.visible
 	player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	player.play(clip)
+	player.play(clip, blend)
 	player.advance(0)
+
+
+func pass_sheet() -> void:
+	# The seated writing pose puts the left fingertips on the near edge of the form.
+	var previous := motion
+	play(&"Writing")
+	player.pause()
+	_pen.hide()
+	var rig: Skeleton3D = $Rig/Skeleton3D
+	var elbow := rig.find_bone("ForearmL")
+	var start := rig.get_bone_pose_rotation(elbow)
+	var shoulder := rig.get_bone_global_pose(rig.find_bone("ArmL")).basis
+	var turn := Quaternion(shoulder.inverse() * Vector3.UP, 0.78)
+	var reach := create_tween().set_trans(Tween.TRANS_SINE)
+	reach.tween_method(func(q: Quaternion): rig.set_bone_pose_rotation(elbow, q), start, turn * start, 0.48)
+	reach.tween_method(func(q: Quaternion): rig.set_bone_pose_rotation(elbow, q), turn * start, start, 0.44)
+	reach.tween_callback(play.bind(previous))
 
 
 func _make_writing_props() -> void:
@@ -59,6 +95,27 @@ func _make_writing_props() -> void:
 		_block(props, Vector3(-0.069, 0.7646, 0.454 + 0.025 * i),
 				Vector3(0.196, 0.0002, 0.0013), Color("#8f9ca4"))
 	_block(props, Vector3(-0.069, 0.7646, 0.666), Vector3(0.12, 0.0002, 0.009), frame)
+
+	# Soft contact beneath the wrists, including the part resting on the paper.
+	var shade := GradientTexture2D.new()
+	shade.gradient = Gradient.new()
+	shade.gradient.colors = PackedColorArray([Color("#261b16ab"), Color("#261b1600")])
+	shade.fill = GradientTexture2D.FILL_RADIAL
+	shade.fill_from = Vector2(0.5, 0.5)
+	shade.fill_to = Vector2(1, 0.5)
+	var contact := StandardMaterial3D.new()
+	contact.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	contact.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	contact.albedo_texture = shade
+	var patch := PlaneMesh.new()
+	patch.size = Vector2(0.21, 0.22)
+	patch.material = contact
+	for x in [-0.14, 0.1]:
+		var shadow := MeshInstance3D.new()
+		shadow.mesh = patch
+		shadow.position = Vector3(x, 0.7653, 0.46)
+		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		props.add_child(shadow)
 
 	_pen.name = "Pen"
 	$Rig/Skeleton3D.add_child(_pen)

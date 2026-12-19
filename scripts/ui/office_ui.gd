@@ -19,7 +19,7 @@ const RULE := Color("#ffffff3a")
 const ERROR := Color("#ffaf95")
 
 var _mode: OfficePanel = OfficePanel.NONE
-var _documents: Array[Dictionary] = []
+var desk := preload("res://scripts/ui/paper_desk.gd").new()
 var _journal: Array[Dictionary] = []
 var _sensitivity := 0.12
 
@@ -37,9 +37,6 @@ var _form: VBoxContainer
 var _speaker: Label
 var _dialogue_text: Label
 var _dialogue_next: Button
-var _folio_title: Label
-var _folio_status: Label
-var _folio_body: Label
 var _display_font := SystemFont.new()
 var _body_font := SystemFont.new()
 var _caption_font := FontVariation.new()
@@ -56,6 +53,9 @@ func _ready() -> void:
 	_build_hud()
 	_build_subtitles()
 	_build_modal()
+	_root.add_child(desk)
+	desk.hide()
+	desk.closed.connect(_close_sheet)
 
 
 func set_interaction_prompt(prompt: String) -> void:
@@ -90,8 +90,14 @@ func set_journal(entries: Array[Dictionary]) -> void:
 	_journal = entries
 
 
-func set_documents(entries: Array[Dictionary]) -> void:
-	_documents = entries
+func open_folder(instruction := "", action := "", accept := Callable(), required: StringName = &"") -> void:
+	_set_mode(OfficePanel.DOCUMENTS)
+	desk.open_folder(instruction, action, accept, required)
+
+
+func write_form(kind: StringName, staff: Node3D, camera: Camera3D, submit: Callable) -> void:
+	_set_mode(OfficePanel.DOCUMENTS)
+	desk.write(kind, staff, camera, submit)
 
 
 func open_dialogue(speaker: String, _department: String) -> void:
@@ -118,115 +124,15 @@ func show_request(office: String, title: String, details: String, action: String
 		_button(row, action, accept).grab_focus()
 
 
-func show_numbers(letter: DocumentData, submit: Callable) -> void:
-	_open_sheet(OfficePanel.FORM, "Education  /  Student register", "High School Certificate", 780)
-	var reference := _label(_form, letter.description, 18, SECONDARY)
-	reference.hide()
-	var inspect := _button(_form, "Inspect Approval Request Letter", reference.show)
-	var send := _two_fields("Birth Certificate Number", "High School ID", submit)
-	send.disabled = true
-	inspect.pressed.connect(func():
-		inspect.hide()
-		send.disabled = false
-	)
-	inspect.grab_focus()
-
-
-func show_record(record: DocumentData, letter: DocumentData, request: Callable) -> void:
-	_open_sheet(OfficePanel.FORM, "Housing  /  Register extract", "Compare your residential record", 850)
-	_caption(_form, record.display_name)
-	_label(_form, record.description, 18)
-	_rule(_form)
-	_caption(_form, letter.display_name)
-	_label(_form, letter.description, 18)
-	var row := _button_row()
-	_button(row, "Close", _close_sheet)
-	_button(row, "Request Revocation and Correction Form", request)
-
-
-func show_correction(record: DocumentData, letter: DocumentData, submit: Callable) -> void:
-	_open_sheet(OfficePanel.FORM, "Housing  /  Residential register", "Revocation and Correction Form", 800)
-	_caption(_form, record.display_name)
-	_label(_form, record.description, 18)
-	_caption(_form, letter.display_name)
-	_label(_form, letter.description.get_slice("\n", 0), 18)
-	_two_fields("Incorrect name on record", "Corrected full name", submit)
-
-
-func _two_fields(first: String, second: String, submit: Callable) -> Button:
-	var fields: Array[LineEdit] = []
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 10)
-	_form.add_child(grid)
-	for caption in [first, second]:
-		_label(grid, caption, 18).autowrap_mode = TextServer.AUTOWRAP_OFF
-		var field := LineEdit.new()
-		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		field.max_length = 64
-		field.add_theme_font_size_override("font_size", 19)
-		field.add_theme_font_override("font", _body_font)
-		field.add_theme_color_override("font_color", TEXT)
-		field.add_theme_color_override("caret_color", GOLD)
-		field.add_theme_stylebox_override("normal", _underline(RULE))
-		field.add_theme_stylebox_override("focus", _underline(GOLD))
-		grid.add_child(field)
-		fields.append(field)
-	var error := _label(_form, "", 17, ERROR)
-	var row := _button_row()
-	_button(row, "Cancel", _close_sheet)
-	var send := _button(row, "Submit", func():
-		var message: String = submit.call(fields[0].text, fields[1].text)
-		if not message.is_empty():
-			error.text = message
-	)
-	fields[0].grab_focus()
-	return send
-
-
-func show_id_application(items: Array[DocumentData], submit: Callable) -> void:
-	_open_sheet(OfficePanel.FORM, "Civilian Identification  /  New card", "Civilian ID application", 820)
-	_label(_form, QuestManager.PERSONAL % QuestManager.FULL_NAME, 18)
-	var verify := _check_box("I have verified my name, date of birth and address.")
-	_rule(_form)
-	var count := _caption(_form, "Attachments   /   0 selected")
-	var selected: Array[StringName] = []
-	for item in items:
-		var option := _check_box("%s   ·   %s" % [item.display_name, item.status])
-		option.toggled.connect(func(checked: bool):
-			if checked:
-				selected.append(item.id)
-			else:
-				selected.erase(item.id)
-			count.text = "ATTACHMENTS   /   %d SELECTED" % selected.size()
-		)
-	var error := _label(_form, "", 17, ERROR)
-	var row := _button_row()
-	_button(row, "Cancel", _close_sheet)
-	_button(row, "Submit package", func():
-		var message: String = submit.call(selected, verify.button_pressed)
-		if not message.is_empty():
-			error.text = message
-	)
-
-
-func _check_box(text: String) -> CheckBox:
-	var option := CheckBox.new()
-	option.text = text
-	option.add_theme_icon_override("unchecked", preload("res://assets/ui/unselected.svg"))
-	option.add_theme_icon_override("checked", preload("res://assets/ui/selected.svg"))
-	option.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	option.add_theme_font_override("font", _body_font)
-	option.add_theme_font_size_override("font_size", 18)
-	option.add_theme_color_override("font_color", SECONDARY)
-	for state in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-		option.add_theme_color_override(state, GOLD)
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		option.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	option.add_theme_constant_override("h_separation", 12)
-	_form.add_child(option)
-	return option
+func show_choices(speaker: String, title: String, question: String, options: Array, respond: Callable) -> void:
+	_open_sheet(OfficePanel.FORM, speaker, title, 780)
+	_label(_form, question, 22)
+	for index in options.size():
+		var reply := _button(_form, options[index], respond.bind(index))
+		reply.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		if index == 0:
+			reply.grab_focus()
+	_button(_button_row(), "Esc   Leave", _close_sheet, 16)
 
 
 func show_printing(remaining: float, collect: Callable) -> void:
@@ -272,6 +178,19 @@ func show_completion(elapsed: float, departments: int, letter: DocumentData) -> 
 
 
 func _input(event: InputEvent) -> void:
+	if _mode == OfficePanel.DOCUMENTS:
+		# A printable folder binding must still work as ink while typing.
+		if event is InputEventKey and event.unicode >= 32 and get_viewport().gui_get_focus_owner() is LineEdit:
+			return
+		if event.is_action_pressed("pause") or event.is_action_pressed("documents"):
+			get_viewport().set_input_as_handled()
+			if desk.moving:
+				return
+			if desk.writing and not desk.folder_open and event.is_action_pressed("documents"):
+				desk.open_folder()
+			else:
+				desk.leave()
+		return
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		if _mode == OfficePanel.NONE:
@@ -283,58 +202,15 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") and _mode == OfficePanel.DIALOGUE:
 		get_viewport().set_input_as_handled()
 		dialogue_advanced.emit()
-	elif event.is_action_pressed("documents") and _mode in [OfficePanel.NONE, OfficePanel.DOCUMENTS, OfficePanel.JOURNAL]:
+	elif event.is_action_pressed("documents") and _mode in [OfficePanel.NONE, OfficePanel.JOURNAL]:
 		get_viewport().set_input_as_handled()
-		if _mode == OfficePanel.DOCUMENTS:
-			_close_sheet()
-		else:
-			_open_documents()
-	elif event.is_action_pressed("journal") and _mode in [OfficePanel.NONE, OfficePanel.DOCUMENTS, OfficePanel.JOURNAL]:
+		open_folder()
+	elif event.is_action_pressed("journal") and _mode in [OfficePanel.NONE, OfficePanel.JOURNAL]:
 		get_viewport().set_input_as_handled()
 		if _mode == OfficePanel.JOURNAL:
 			_close_sheet()
 		else:
 			_open_journal()
-
-
-func _open_documents() -> void:
-	_open_sheet(OfficePanel.DOCUMENTS, "Scholarship application", "Documents", 860)
-	if _documents.is_empty():
-		_label(_form, "The folder is empty.", 23)
-	else:
-		var open_folder := HBoxContainer.new()
-		open_folder.custom_minimum_size.y = 226
-		open_folder.add_theme_constant_override("separation", 22)
-		_form.add_child(open_folder)
-		var tabs := VBoxContainer.new()
-		tabs.custom_minimum_size.x = 282
-		tabs.visible = _documents.size() > 1
-		tabs.add_theme_constant_override("separation", 8)
-		open_folder.add_child(tabs)
-		var page := VBoxContainer.new()
-		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		open_folder.add_child(page)
-		_folio_title = _label(page, "", 27, TEXT, true)
-		_folio_status = _label(page, "", 16, GOLD)
-		page.add_theme_constant_override("separation", 10)
-		_rule(page)
-		_folio_body = _label(page, "", 18)
-
-		for document in _documents:
-			var selector := _button(tabs, document["name"], _inspect_document.bind(document))
-			selector.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			selector.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_inspect_document(_documents[0])
-
-	var actions := _button_row()
-	_button(actions, "%s   Close" % Keyboard.label("documents"), _close_sheet).grab_focus()
-
-
-func _inspect_document(document: Dictionary) -> void:
-	_folio_title.text = document["name"]
-	_folio_status.text = "%s   /   %s" % [document["category"], document["state"]]
-	_folio_status.add_theme_color_override("font_color", ERROR if document["state"] == "Revoked" else GOLD)
-	_folio_body.text = document["description"]
 
 
 func _open_journal() -> void:
@@ -387,7 +263,8 @@ func _set_mode(mode: OfficePanel) -> void:
 	_mode = mode
 	_hud.visible = mode == OfficePanel.NONE
 	_subtitles.visible = mode == OfficePanel.DIALOGUE
-	_modal.visible = not _hud.visible and not _subtitles.visible
+	desk.visible = mode == OfficePanel.DOCUMENTS
+	_modal.visible = not _hud.visible and not _subtitles.visible and not desk.visible
 	if was_open != (mode != OfficePanel.NONE):
 		modal_changed.emit(not was_open)
 	if _hud.visible:

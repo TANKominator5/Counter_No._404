@@ -7,7 +7,8 @@ const FULL_NAME := "Anika Raman"
 const RECORDED_NAME := "Anika Rmaan"
 const BIRTH_NUMBER := "BC-2007-4816"
 const SCHOOL_ID := "HS-8249"
-const PERSONAL := "Full name: %s\nDate of birth: 14 May 2007\nResidential address: 18 Banyan Lane, Devapur 410028"
+const BIRTH_DATE := "14 May 2007"
+const PERSONAL := "Full name: %s\nDate of birth: " + BIRTH_DATE + "\nResidential address: 18 Banyan Lane, Devapur 410028"
 const LETTER := (PERSONAL % FULL_NAME) + "\nBirth Certificate Number: " + BIRTH_NUMBER + "\nHigh School ID: " + SCHOOL_ID + "\nScholarship application number: SCH-26-0417"
 const ID_SECONDS := 3.0
 
@@ -24,6 +25,7 @@ func _init(book: QuestBook) -> void:
 	_book = book
 	current = book.definitions[0]
 	inventory.exchange([], [_document(&"letter", "Approval Request Letter", LETTER, "Pending")])
+	inventory.file(&"letter")
 
 
 func _document(id: StringName, title: String, body: String, status := "Issued", category := "Original") -> DocumentData:
@@ -72,6 +74,11 @@ func objective() -> String:
 	if active(&"identity") and id_remaining >= 0:
 		return "Collect your Civilian ID at Counter 03." if id_remaining == 0 else "Your card is printing at Counter 03."
 	return current.objective
+
+
+func issue_receipt(subject: String, code: String) -> void:
+	inventory.exchange([], [_document(&"receipt", "Witness Receipt",
+			subject + "\n\nWitness reference: " + code + "\n\nValid for one committee hearing only.")])
 
 
 func begin() -> void:

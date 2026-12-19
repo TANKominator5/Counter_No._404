@@ -10,6 +10,7 @@ const CONVERSATIONS: Dictionary[String, ConversationData] = {
 	"SeniorOfficer": preload("res://resources/dialogues/senior_officer.tres"),
 }
 const STAFF := preload("res://scenes/npcs/staff.tscn")
+const RedTape := preload("res://scripts/quests/office_red_tape.gd")
 
 @onready var player: FirstPersonPlayer = $Player
 @onready var office: Node3D = $OfficeFloor
@@ -17,10 +18,12 @@ const STAFF := preload("res://scenes/npcs/staff.tscn")
 @onready var _approval_audio: AudioStreamPlayer3D = $ApprovalAudio
 
 var quests := QuestManager.new(APPLICATION)
+var hold := RedTape.new()
 var elapsed_seconds: float = 0.0
 var departments_visited: Dictionary[StringName, bool] = {}
 
 var _dialogue := DialogueRunner.new()
+var _staff := {}
 var _finished: bool = false
 var _quitting: bool = false
 
@@ -42,7 +45,8 @@ func _ready() -> void:
 		copier.interacted.connect(_open_copier)
 
 	quests.changed.connect(_refresh_journal)
-	quests.inventory.changed.connect(_refresh_documents)
+	interface.desk.bag = quests.inventory
+	interface.desk.submitted.connect(_form_submitted)
 	_dialogue.opened.connect(interface.open_dialogue)
 	_dialogue.line_changed.connect(interface.show_dialogue_line)
 	_dialogue.closed.connect(_dialogue_closed)
@@ -56,7 +60,6 @@ func _ready() -> void:
 	interface.quit_requested.connect(_quit)
 
 	_refresh_journal()
-	_refresh_documents()
 
 
 func _process(delta: float) -> void:
@@ -78,35 +81,58 @@ func _install_employee(marker: Marker3D, conversation: ConversationData) -> void
 	employee.action_text = conversation.action_text
 	var visual_anchor: Node3D = employee.get_node("VisualAnchor")
 	var staff := STAFF.instantiate()
+	_staff[conversation.npc_id] = staff
 	staff.uniform = conversation.npc_id
-	staff.motion = "Idle" if conversation.npc_id == &"verification_officer" else "Writing"
+	staff.motion = "Writing"
 	visual_anchor.add_child(staff)
 	marker.add_child(employee)
+	staff.set_up_counter()
 	staff.player.seek(staff.player.current_animation_length * randf(), true)
 	employee.interacted.connect(_visit.bind(conversation))
 
 
 func _refresh_journal() -> void:
-	interface.set_journal(quests.journal())
+	var entries := quests.journal()
+	if hold.step != RedTape.Step.NONE:
+		var entry: Dictionary = entries.back()
+		entry.description = "On hold: " + entry.objective
+		entry.title = hold.issue.title
+		entry.objective = hold.objective()
+		interface.set_journal(entries)
+		interface.set_objective(entry.title, entry.objective)
+		return
+	interface.set_journal(entries)
 	if quests.current != null:
 		interface.set_objective(quests.current.title, quests.objective())
 	else:
 		interface.set_objective("", "")
 
 
-func _refresh_documents() -> void:
-	var entries: Array[Dictionary] = []
-	for item in quests.inventory.contents():
-		entries.append({
-			"name": item.display_name,
-			"description": item.description,
-			"state": item.status,
-			"category": item.category,
-		})
-	interface.set_documents(entries)
+func _present(required: Array[StringName], proceed: Callable) -> String:
+	var bag := quests.inventory
+	if bag.out.size() != required.size():
+		return "Take out only the requested documents. Put everything else back."
+	for id in required:
+		if id not in bag.out or not bag.valid(id):
+			return "Wrong document. Inspect the papers and check their status."
+	proceed.call()
+	return ""
+
+
+func _receive(id: StringName, after: Callable) -> void:
+	var name_of_item := quests.inventory.get_item(id).display_name
+	interface.open_folder("Received: %s. Put it in your folder to continue." % name_of_item, "", after, id)
 
 
 func _visit(person: ConversationData) -> void:
+	var employee = _staff[person.npc_id]
+	if employee.motion == "Writing":
+		employee.play(&"Listening", 0.38)
+	if quests.current:
+		hold.begin_if_due(quests.current.id, person.npc_id)
+	if hold.step != RedTape.Step.NONE:
+		_visit_hold(person)
+		return
 	if person.npc_id == &"senior_officer":
 		_main_office(person)
 	elif person.npc_id == &"receptionist" and quests.active(&"school") and not quests.inventory.valid(&"school"):
@@ -127,78 +153,164 @@ func _visit(person: ConversationData) -> void:
 		_dialogue.start(person, ["You’ll need another counter for that. " + quests.objective()])
 
 
+func _visit_hold(person: ConversationData) -> void:
+	var npc := person.npc_id
+	if hold.step == RedTape.Step.FETCH and npc == hold.courier:
+		_dialogue.start(person, [hold.issue.fetch,
+				"Get a witness at %s. My signature only proves I can write." % RedTape.COUNTERS[hold.witness]], &"fetched")
+	elif hold.step == RedTape.Step.WITNESS and npc == hold.witness:
+		_dialogue.start(person, [hold.issue.witness,
+				"File this receipt. Quote it exactly at %s. They’re very particular about the letter." % RedTape.COUNTERS[hold.owner]], &"witnessed")
+	elif npc != hold.owner or hold.step in [RedTape.Step.FETCH, RedTape.Step.WITNESS]:
+		_dialogue.start(person, ["Your scholarship can wait. Apparently this can’t.", hold.objective()])
+	elif hold.step == RedTape.Step.OFFER:
+		_refresh_journal()
+		interface.show_choices(person.speaker, hold.issue.title,
+				"Your file is in order. Unfortunately, I’m on committee duty. Either hear the circular and pass the oral check, or help me close this case.",
+				["Read me the circular.", "I’ll collect %s." % hold.issue.item, "What does this have to do with my scholarship?"],
+				_choose_route.bind(person))
+	elif hold.step == RedTape.Step.READING:
+		_read_circular(person)
+	else:
+		_ask_question(person)
+
+
+func _choose_route(choice: int, person: ConversationData) -> void:
+	match choice:
+		0:
+			hold.step = RedTape.Step.READING
+			_refresh_journal()
+			_read_circular(person)
+		1:
+			hold.step = RedTape.Step.FETCH
+			_refresh_journal()
+			_dialogue.start(person, [hold.objective(), "Then get a witness at %s and bring me the receipt." % RedTape.COUNTERS[hold.witness]])
+		2:
+			_dialogue.start(person, ["Absolutely nothing.", "Would you like to file a complaint? I’m also the complaints officer.",
+					"To complain about me, you’ll need my permission. Permission denied."], &"reconsider")
+
+
+func _read_circular(person: ConversationData) -> void:
+	var lines: Array[String] = ["I’m required to read this out in full. You’re required to look interested."]
+	lines.append_array(hold.issue.clauses)
+	_dialogue.start(person, lines, &"exam")
+
+
+func _ask_question(person: ConversationData) -> void:
+	var report := hold.step == RedTape.Step.REPORT
+	var answers: Array = hold.codes.duplicate() if report else hold.issue.answers.duplicate()
+	answers.shuffle()
+	var question: String = "Which receipt did the witness issue?" if report else hold.issue.question
+	interface.show_choices(person.speaker, hold.issue.title, question, answers, _answer.bind(answers, person))
+
+
+func _answer(index: int, answers: Array, person: ConversationData) -> void:
+	var report := hold.step == RedTape.Step.REPORT
+	if report:
+		quests.inventory.exchange([&"receipt"], [])
+	var correct: String = hold.receipt if report else hold.issue.answers[0]
+	if answers[index] == correct:
+		hold.cleared.append(quests.current.id)
+		hold.step = RedTape.Step.NONE
+		_refresh_journal()
+		_dialogue.start(person, ["Excellent. That settles a matter of absolutely no public importance. Now, your application…"], &"resume")
+	elif report:
+		hold.step = RedTape.Step.WITNESS
+		_refresh_journal()
+		_dialogue.start(person, ["That’s somebody else’s receipt. Go back to %s for another signature." % RedTape.COUNTERS[hold.witness],
+				"This time, inspect the receipt before you answer."])
+	else:
+		hold.step = RedTape.Step.READING
+		_refresh_journal()
+		_dialogue.start(person, ["Incorrect. The rules say I have to start again. This is my favourite part."], &"repeat")
+
+
 func _main_office(person: ConversationData) -> void:
 	if quests.active(&"intake"):
-		_dialogue.start(person, person.ready_lines, &"begin")
+		interface.open_folder("Take out your Approval Request Letter for the officer.", "Present letter",
+				_present.bind([&"letter"] as Array[StringName], _dialogue.start.bind(person, person.ready_lines, &"begin")))
 	elif quests.active(&"final"):
-		interface.show_request(person.department, "Review application package",
-				"On file\n• High School Certificate photocopy\n• Corrected Residential Certificate photocopy\n\nPresent now\n• Civilian ID\n• Approval Request Letter",
-				"Submit for approval", _approve)
+		interface.open_folder("Present your Civilian ID and Approval Request Letter.", "Submit for approval",
+				_present.bind([&"letter", &"id"] as Array[StringName], _approve))
 	elif quests.inventory.valid(quests.copy_id()):
-		var copy := quests.inventory.get_item(quests.copy_id())
-		interface.show_request(person.department, "Submit photocopy", copy.display_name + "\n\n" + copy.description,
-				"File photocopy", _submit_copy)
+		interface.open_folder("Hand over the photocopy. Keep your original.", "File photocopy",
+				_present.bind([quests.copy_id()] as Array[StringName], _submit_copy))
 	else:
 		_dialogue.start(person, [quests.objective()])
 
 
 func _dialogue_closed(event: StringName) -> void:
 	if _finished:
-		interface.show_completion(elapsed_seconds, departments_visited.size(), quests.inventory.get_item(&"approved"))
+		_receive(&"approved", interface.show_completion.bind(elapsed_seconds, departments_visited.size(), quests.inventory.get_item(&"approved")))
 		return
 	match event:
+		&"fetched", &"witnessed":
+			hold.step = RedTape.Step.WITNESS if event == &"fetched" else RedTape.Step.REPORT
+			_refresh_journal()
+			if event == &"witnessed":
+				quests.issue_receipt(hold.issue.title, hold.receipt)
+				_receive(&"receipt", interface.desk.closed.emit)
+				return
+		&"reconsider", &"repeat", &"exam", &"resume":
+			if event == &"exam":
+				hold.step = RedTape.Step.QUIZ
+			for person: ConversationData in CONVERSATIONS.values():
+				if person.npc_id == hold.owner:
+					_visit(person)
+					return
 		&"begin":
 			quests.begin()
 		&"numbers":
-			interface.show_numbers(quests.inventory.get_item(&"letter"), _submit_numbers)
+			interface.write_form(&"school", _staff[&"receptionist"], player.view_camera, _submit_numbers)
 			return
 		&"record":
 			quests.retrieve_record()
-			_compare_record()
+			_receive(&"record", _compare_record)
 			return
 		&"application":
-			interface.show_id_application(quests.inventory.contents(), _apply)
+			interface.write_form(&"identity", _staff[&"verification_officer"], player.view_camera, _apply)
 			return
 	interface.close_dialogue()
 
 
 func _submit_numbers(birth: String, school_id: String) -> String:
-	var error := quests.submit_school(birth, school_id)
-	if error.is_empty():
-		var person := CONVERSATIONS["Receptionist"]
-		_dialogue.start(person, person.completed_lines)
-	return error
+	if &"letter" not in quests.inventory.inspected:
+		return "Inspect your request letter before handing in the form."
+	return quests.submit_school(birth, school_id)
+
+
+func _form_submitted(kind: StringName) -> void:
+	if kind == &"identity":
+		interface.show_printing(quests.id_remaining, _collect)
+		return
+	var person := CONVERSATIONS["Receptionist" if kind == &"school" else "RecordsClerk"]
+	_receive(kind, _dialogue.start.bind(person, person.completed_lines))
 
 
 func _compare_record() -> void:
-	interface.show_record(quests.inventory.get_item(&"record"), quests.inventory.get_item(&"letter"), _open_correction)
+	interface.open_folder("Inspect the Residential Record and compare it with your request letter.",
+			"Request Revocation and Correction Form", _open_correction)
 
 
-func _open_correction() -> void:
+func _open_correction() -> String:
+	if &"record" not in quests.inventory.inspected:
+		return "Take out and inspect the Residential Record first."
 	quests.request_correction()
-	interface.show_correction(quests.inventory.get_item(&"record"), quests.inventory.get_item(&"letter"), _correct)
-
-
-func _correct(old: String, corrected: String) -> String:
-	var error := quests.correct_record(old, corrected)
-	if error.is_empty():
-		var person := CONVERSATIONS["RecordsClerk"]
-		_dialogue.start(person, person.completed_lines)
-	return error
+	interface.write_form(&"housing", _staff[&"records_clerk"], player.view_camera, quests.correct_record)
+	return ""
 
 
 func _open_copier() -> void:
 	if quests.can_copy():
-		interface.show_request("Xerox Room  /  Self service", "Make a photocopy",
-				"Source: " + quests.current.title + "\nCopies: 1   •   A4   •   Original returned",
-				"Generate photocopy", _copy)
+		interface.open_folder("Place one original certificate on the copier.", "Generate photocopy",
+				_present.bind([quests.current.id] as Array[StringName], _copy))
 	else:
 		interface.show_request("Xerox Room  /  Self service", "No copies needed", quests.objective(), "", Callable())
 
 
 func _copy() -> void:
 	quests.photocopy()
-	interface.show_request("Xerox Room  /  Output tray", "Photocopy added to folder", quests.objective(), "", Callable())
+	_receive(quests.copy_id(), interface.desk.closed.emit)
 
 
 func _submit_copy() -> void:
@@ -209,17 +321,16 @@ func _submit_copy() -> void:
 		_dialogue.start(CONVERSATIONS["SeniorOfficer"], [message])
 
 
-func _apply(selected: Array[StringName], verified: bool) -> String:
-	var error := quests.apply_for_id(selected, verified)
-	if error.is_empty():
-		interface.show_printing(quests.id_remaining, _collect)
-	return error
+func _apply(birth_date: String, full_name: String) -> String:
+	if birth_date.strip_edges().to_lower() != QuestManager.BIRTH_DATE.to_lower() or full_name.strip_edges() != QuestManager.FULL_NAME:
+		return "Check your date of birth and name against your request letter."
+	return quests.apply_for_id(quests.inventory.out, true)
 
 
 func _collect() -> void:
 	quests.collect_id()
 	var person := CONVERSATIONS["VerificationOfficer"]
-	_dialogue.start(person, person.completed_lines)
+	_receive(&"id", _dialogue.start.bind(person, person.completed_lines))
 
 
 func _approve() -> void:
@@ -240,6 +351,10 @@ func _department_entered(body: Node3D, department: StringName) -> void:
 
 func _modal_changed(open: bool) -> void:
 	player.set_controls_enabled(not open)
+	if not open:
+		for employee in _staff.values():
+			if employee.motion == "Listening":
+				employee.play(&"Writing", 0.45)
 
 
 func _set_sensitivity(value: float) -> void:

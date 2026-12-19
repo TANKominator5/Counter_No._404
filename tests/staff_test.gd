@@ -15,6 +15,18 @@ func _run() -> void:
 	var nib := staff.get_node("Rig/Skeleton3D/Pen/Nib") as Node3D
 	var player: AnimationPlayer = staff.player
 	var failed := false
+	for index in staff.UNIFORMS.size():
+		staff.set_uniform(staff.UNIFORMS.keys()[index])
+		for i in staff.UNIFORMS.size():
+			var head: MeshInstance3D = rig.get_node("Portrait%d" % i)
+			if head.visible != (i == index) or not head.material_override.vertex_color_use_as_albedo:
+				push_error("Each uniform needs one matching shaded portrait")
+				failed = true
+	staff.play(&"Listening")
+	var head_bone := rig.find_bone("Head")
+	if rig.get_bone_global_pose(head_bone).basis.z.y <= 0 or not staff.get_node("WritingProps").visible:
+		push_error("The officer must stay seated and look up during conversations")
+		failed = true
 	for i in range(4):
 		var key := InputEventKey.new()
 		key.pressed = true

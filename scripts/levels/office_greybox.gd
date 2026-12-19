@@ -174,10 +174,10 @@ func _service_counter(marker: Marker3D, title: String) -> void:
 	# A little reflected light from the desktop reaches faces below the tubes.
 	var bounce := OmniLight3D.new()
 	bounce.name = "DeskBounce"
-	bounce.position = Vector3(0, 1.08, 0.82)
-	bounce.omni_range = 1.8
-	bounce.light_color = Color("#ffe8cc")
-	bounce.light_energy = 0.32
+	bounce.position = Vector3(-0.38, 1.28, 1.04)
+	bounce.omni_range = 2.0
+	bounce.light_color = Color("#fff0da")
+	bounce.light_energy = 0.66
 	bounce.light_specular = 0.0
 	bounce.light_bake_mode = Light3D.BAKE_STATIC
 	marker.add_child(bounce)

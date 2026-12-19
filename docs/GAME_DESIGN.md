@@ -20,12 +20,48 @@ requirement at a time. Only revealed missions appear in the journal.
    checks them alongside the two filed photocopies and returns the signed letter.
    The receipt offers a restart or a return to the main menu.
 
+## Handling papers
+
+Select a paper in the folder, choose **Take out**, then **Inspect** to read
+it. Only documents marked OUT are presented at a counter or copier. Return
+extra papers to the folder before presenting a set. New documents arrive
+loose and must be filed using **Put in folder**.
+
+At Education, Housing and Civilian ID, the officer slides a form across the
+desk. Click the ruled lines to type, then drag the mouse on the signature
+line and choose **Hand back**. Use **Clear** to sign again. Opening the
+folder or leaving the desk preserves unfinished entries for this session.
+For Civilian ID, enter the date of birth and full name and take out exactly
+the original school and corrected residential certificates.
+
+## Committee duty
+
+Each of the four requirements starts with a hold at its issuing counter.
+The office draws four different cases from a shuffled deck of five per run.
+Objecting to the hold leads to a complaints interview and the same choice.
+
+- Hear the full circular and interpret an exception. A wrong answer makes
+  the officer repeat the reading. The answers change order on each attempt.
+- Alternatively, collect an unrelated item at a random second counter and
+  get a third officer to witness it. Quote the receipt back at the original
+  desk. An incorrect code requires another witness visit.
+
+The journal tracks the errand and suspended application step. The reference
+number is printed on the witness receipt in the folder. Leaving
+a conversation keeps the assignment. Clearing a hold once is enough, even
+if a form is rejected or the player leaves before accepting the next task.
+
 ## Technical decisions
 
 - Godot 4.7, GDScript and Forward+. One continuous scene with a reusable
   `CharacterBody3D` controller.
 - Collision layers separate architecture, player, and aim targets. A single
   camera ray includes both world and interaction layers, including the copiers.
+- Staff share one animated body and four interchangeable skinned portraits.
+  Run `python tools/build_staff.py` with NumPy, SciPy, Pillow and embreex
+  to regenerate `staff.glb` and the uniform textures. Local occlusion is
+  baked into vertex colors. Desk lighting and wrist shadows are set up in
+  Godot. The listening pose blends back to writing after an interaction.
 - One scene-owned application session owns the quest state and document folder.
   `QuestManager` validates the forms, maintains separate applicant and officer
   inventories and creates fresh document resources for each session.

@@ -103,7 +103,13 @@ func _playthrough() -> void:
 	await _enter(MIDDLE, APPROVAL)
 	await _talk("SeniorOfficer", 2, true)
 	_check(_office.quests.active(&"intake"), "Esc cancels intake")
-	await _talk("SeniorOfficer", 2)
+	await _talk("SeniorOfficer", 0)
+	await _click("Present letter")
+	_check(_office.quests.active(&"intake"), "Filed documents cannot be presented")
+	await _take("Approval Request Letter")
+	await _click("Present letter")
+	await _press(&"interact")
+	await _press(&"interact")
 	_check(_office.quests.active(&"school"), "Main officer opens the school mission")
 	await _leave(MIDDLE)
 	await _enter(SOUTH, EDUCATION)
@@ -112,43 +118,77 @@ func _playthrough() -> void:
 	await _capture("documents")
 	await _press(&"documents")
 	_check(_player.controls_enabled, "Tab restores player input")
-	await _talk("Receptionist", 1)
-	await _click("Inspect Approval Request Letter")
+	await _run_errand()
+	await _ticks(70)
+	_check(_office.interface.desk.writing and _player.view_camera.fov < 40, "Camera follows the form to the desk")
+	await _press(&"documents")
+	await _click("Approval Request Letter")
+	await _click("Inspect")
+	await _capture("inspect")
+	await _click("Put in folder")
+	await _press(&"documents")
 	await _fill("wrong", "wrong")
 	_check(not _office.quests.inventory.valid(&"school"), "Rejected numbers allow retry")
+	await _click("Open folder")
+	await _click("Return to form")
+	_check(_office.interface.desk._fields[0].text == "wrong", "Opening the folder preserves ink")
+	await _press(&"pause")
+	await _ticks(32)
+	_check(_player.controls_enabled, "Leaving the desk restores control")
+	await _talk("Receptionist", 1)
+	await _ticks(70)
+	_check(_office.interface.desk._fields[0].text == "wrong" and _office.interface.desk.signature.signed(), "Draft survives leaving the desk")
 	await _capture("numbers")
 	await _fill(QuestManager.BIRTH_NUMBER, QuestManager.SCHOOL_ID)
+	await _click("Put in folder")
+	_check(is_equal_approx(_player.view_camera.fov, 73), "Handing back returns to first person")
 	await _press(&"interact")
 	await _leave(SOUTH)
 	await _copy_and_file()
 	_check(_office.quests.active(&"housing"), "Housing is revealed after the first copy")
 	await _enter(NORTH, HOUSING)
-	await _talk("RecordsClerk", 1)
+	await _pass_circular("RecordsClerk", true)
+	await _press(&"interact")
+	await _click("Inspect")
 	await _capture("record")
+	await _click("Put in folder")
 	await _click("Request Revocation and Correction Form")
+	await _ticks(70)
 	await _fill(QuestManager.RECORDED_NAME, QuestManager.FULL_NAME)
+	await _click("Put in folder")
 	await _press(&"interact")
 	_check(_office.quests.inventory.get_item(&"record").status == "Revoked", "Old record is revoked")
 	await _leave(NORTH)
 	await _copy_and_file()
 	await _enter(NORTH, IDENTITY)
-	await _talk("VerificationOfficer", 1)
-	var options := _office.interface._form.find_children("*", "CheckBox", true, false)
-	for i in [0, 2, 4]:
-		options[i].button_pressed = true
+	await _pass_circular("VerificationOfficer")
+	await _press(&"interact")
+	await _ticks(70)
+	await _click("Open folder")
+	await _take("High School Certificate")
+	await _take("Residential Certificate")
+	await _click("Return to form")
 	await _capture("id_application")
-	await _click("Submit package")
+	await _fill(QuestManager.BIRTH_DATE, QuestManager.FULL_NAME)
 	_check(_office.quests.id_remaining > 0, "ID printer started")
 	await _ticks(190)
 	await _click("Collect Civilian ID")
+	await _click("Put in folder")
 	await _press(&"interact")
 	await _leave(NORTH)
 	await _enter(MIDDLE, APPROVAL)
-	await _talk("SeniorOfficer", 0)
+	await _pass_circular("SeniorOfficer")
+	_check(_office.hold.cleared.size() == 4, "All four holds cleared")
+	for certificate in ["High School Certificate", "Residential Certificate"]:
+		await _click(certificate)
+		await _click("Put in folder")
+	await _take("Approval Request Letter")
+	await _take("Civilian ID")
 	await _click("Submit for approval")
 	var stamp: AudioStreamPlayer3D = _office.get_node("ApprovalAudio")
 	_check(stamp.playing and not (stamp.stream as AudioStreamOggVorbis).loop, "Approval triggers the one-shot stamp")
 	await _press(&"interact")
+	await _click("Put in folder")
 	await _press(&"pause")
 	_check(not _player.controls_enabled, "Completion keeps controls locked")
 	_check(_office.quests.inventory.valid(&"approved"), "Approved letter is returned at the desk")
@@ -157,6 +197,56 @@ func _playthrough() -> void:
 	await _click("Main menu")
 	await process_frame
 	_check(current_scene.scene_file_path == "res://scenes/ui/main_menu.tscn", "Main menu is accessible after approval")
+
+
+func _run_errand() -> void:
+	var stops := {
+		&"records_clerk": [NORTH, HOUSING, "RecordsClerk"],
+		&"verification_officer": [NORTH, IDENTITY, "VerificationOfficer"],
+		&"senior_officer": [MIDDLE, APPROVAL, "SeniorOfficer"],
+	}
+	await _talk("Receptionist", 0)
+	var hold := _office.hold
+	var title: String = hold.issue.title
+	await _capture("committee")
+	await _click("What does this have to do with my scholarship?")
+	for i in 3:
+		await _press(&"interact")
+	await _click("I’ll collect %s." % hold.issue.item)
+	await _press(&"pause")
+	_check(hold.issue.title == title and hold.step == hold.Step.FETCH, "Leaving keeps the same errand")
+	await _leave(SOUTH)
+	for npc in [hold.courier, hold.witness]:
+		var stop: Array = stops[npc]
+		await _enter(stop[0], stop[1])
+		await _talk(stop[2], 2)
+		if npc == hold.witness:
+			await _click("Inspect")
+			_check(hold.receipt in _office.quests.inventory.get_item(&"receipt").description, "Witness issues paper proof")
+			await _click("Put in folder")
+		await _leave(stop[0])
+	_check(hold.step == hold.Step.REPORT and hold.receipt not in _office.interface._journal.back().objective, "Journal keeps the number private")
+	await _enter(SOUTH, EDUCATION)
+	await _talk("Receptionist", 0)
+	await _click(hold.receipt)
+	await _press(&"interact")
+	await _press(&"interact")
+
+
+func _pass_circular(station: String, retry := false) -> void:
+	await _talk(station, 0)
+	var hold := _office.hold
+	await _click("Read me the circular.")
+	for i in hold.issue.clauses.size() + 1:
+		await _press(&"interact")
+	if retry:
+		await _click(hold.issue.answers[1])
+		await _press(&"interact")
+		_check(hold.step == hold.Step.READING, "Incorrect answer restarts the circular")
+		for i in hold.issue.clauses.size() + 1:
+			await _press(&"interact")
+	await _click(hold.issue.answers[0])
+	await _press(&"interact")
 
 
 func _enter(hall: Vector2, destination: Vector2) -> void:
@@ -176,25 +266,55 @@ func _copy_and_file() -> void:
 	await _ticks(3)
 	await _capture("xerox_room")
 	await _press(&"interact")
+	var original := _office.quests.inventory.get_item(_office.quests.current.id)
+	await _take(original.display_name)
 	await _click("Generate photocopy")
-	await _click("Close")
+	await _click("Put in folder")
 	await _leave(MIDDLE)
 	await _enter(MIDDLE, APPROVAL)
 	await _talk("SeniorOfficer", 0)
+	await _click(original.display_name)
+	await _click("Put in folder")
+	await _take(original.display_name + " • Copy")
 	await _click("File photocopy")
 	await _press(&"interact")
 	await _leave(MIDDLE)
 
 
+func _take(title: String) -> void:
+	await _click(title)
+	await _click("Take out")
+
+
 func _fill(a: String, b: String) -> void:
-	var fields := _office.interface._form.find_children("*", "LineEdit", true, false)
+	var fields := _office.interface.desk._fields
 	fields[0].text = a
 	fields[1].text = b
-	await _click("Submit")
+	fields[0].text_changed.emit(a)
+	fields[1].text_changed.emit(b)
+	var line := _office.interface.desk.signature
+	if not line.signed():
+		await _click("Hand back")
+		_check(_office.interface.desk.writing and not _office.interface.desk.moving, "Unsigned form stays on the desk")
+		var down := InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_LEFT
+		down.pressed = true
+		down.position = line.global_position + Vector2(10, 30)
+		root.push_input(down, true)
+		var drag := InputEventMouseMotion.new()
+		drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+		drag.position = down.position + Vector2(60, -10)
+		root.push_input(drag, true)
+		down.pressed = false
+		down.position = drag.position
+		root.push_input(down, true)
+		_check(line.signed(), "Mouse stroke signs the page")
+	await _click("Hand back")
+	await _ticks(32)
 
 
 func _click(caption: String) -> void:
-	for button: Button in _office.interface._form.find_children("*", "Button", true, false):
+	for button: Button in _office.interface.find_children("*", "Button", true, false):
 		if button.text == caption and button.is_visible_in_tree() and not button.disabled:
 			button.pressed.emit()
 			await _ticks(2)
@@ -205,7 +325,8 @@ func _click(caption: String) -> void:
 func _walk_to(destination: Vector2) -> void:
 	_player.view_camera.rotation = Vector3.ZERO
 	Input.action_press("move_forward")
-	for tick in range(450):
+	# Errands can send us the full 26 m between north and south in one leg.
+	for tick in range(700):
 		var position := Vector2(_player.position.x, _player.position.z)
 		if position.distance_to(destination) < 0.13:
 			break

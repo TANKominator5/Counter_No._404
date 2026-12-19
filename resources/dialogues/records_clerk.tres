@@ -8,5 +8,5 @@ npc_id = &"records_clerk"
 speaker = "Housing Officer"
 department = "Housing Department  /  02"
 action_text = "Speak to housing officer"
-ready_lines = Array[String](["Check this record against your letter. If anything’s wrong, ask me for a correction form."])
-completed_lines = Array[String](["I’ve revoked the old record. Here’s your corrected Residential Certificate. Take a copy to Main Approval."])
+ready_lines = Array[String](["Dekhun, compare this record with your letter. If anything’s wrong, ask for a correction form. That’s the previous clerk’s handwriting. Same surname. Same pen also."])
+completed_lines = Array[String](["Hoye gechhe. Old record revoked. Take a photocopy of this corrected Residential Certificate to Main Approval. If they ask who made the mistake, bolben system."])

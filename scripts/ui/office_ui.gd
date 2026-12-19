@@ -26,6 +26,7 @@ var _sensitivity := 0.12
 var _root: Control
 var _hud: Control
 var _prompt_text: Label
+var queue_caption: Label
 var _objective: Control
 var _objective_tween: Tween
 var _pending_objective := false
@@ -37,6 +38,8 @@ var _form: VBoxContainer
 var _speaker: Label
 var _dialogue_text: Label
 var _dialogue_next: Button
+var _gossip_button: Button
+var _gossip_action: Callable
 var _display_font := SystemFont.new()
 var _body_font := SystemFont.new()
 var _caption_font := FontVariation.new()
@@ -101,8 +104,15 @@ func write_form(kind: StringName, staff: Node3D, camera: Camera3D, submit: Calla
 
 
 func open_dialogue(speaker: String, _department: String) -> void:
+	_gossip_button.hide()
+	_gossip_action = Callable()
 	_set_mode(OfficePanel.DIALOGUE)
 	_speaker.text = speaker.to_upper()
+
+
+func offer_gossip(action: Callable) -> void:
+	_gossip_action = action
+	_gossip_button.show()
 
 
 func show_dialogue_line(line: String, page: int, total: int) -> void:
@@ -348,6 +358,13 @@ func _build_hud() -> void:
 	_prompt_text.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_shadow(_prompt_text)
 	_prompt_text.hide()
+	queue_caption = _label(_hud, "", 19)
+	queue_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	queue_caption.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	queue_caption.offset_top = 36
+	queue_caption.offset_left = 32
+	queue_caption.offset_right = -32
+	_shadow(queue_caption)
 
 
 func _build_subtitles() -> void:
@@ -374,6 +391,7 @@ func _build_subtitles() -> void:
 	actions.add_theme_constant_override("separation", 32)
 	lines.add_child(actions)
 	_button(actions, "Esc   Leave", dialogue_dismissed.emit, 15)
+	_gossip_button = _button(actions, "Any gossip?", func(): _gossip_action.call(), 15)
 	_dialogue_next = _button(actions, "", dialogue_advanced.emit, 15)
 	_subtitles.hide()
 

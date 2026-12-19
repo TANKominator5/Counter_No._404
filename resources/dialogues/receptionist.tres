@@ -8,5 +8,5 @@ npc_id = &"receptionist"
 speaker = "Education Officer"
 department = "Education Department  /  01"
 action_text = "Speak to education officer"
-ready_lines = Array[String](["I’ll need your birth certificate number and high school ID. Both are on your request letter."])
-completed_lines = Array[String](["Here’s your High School Certificate. Keep the original and take a copy to Main Approval."])
+ready_lines = Array[String](["Khub shoja. Birth certificate number and high school ID. Both are on your request letter. If you still get them wrong, I’ll have to call a guardian."])
+completed_lines = Array[String](["Baah, full marks! Keep your original High School Certificate. Take a photocopy to Main Approval. Don’t say I praised you. A whole batch is waiting outside."])

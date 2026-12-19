@@ -18,6 +18,7 @@ script = ExtResource("1_session")
 [node name="OfficeUI" parent="." instance=ExtResource("4_ui")]
 
 [node name="ApprovalAudio" type="AudioStreamPlayer3D" parent="."]
+bus = &"Office"
 stream = ExtResource("5_stamp")
 unit_size = 2.0
 max_distance = 9.0

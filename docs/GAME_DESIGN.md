@@ -34,6 +34,24 @@ folder or leaving the desk preserves unfinished entries for this session.
 For Civilian ID, enter the date of birth and full name and take out exactly
 the original school and corrected residential certificates.
 
+## Other applicants
+
+Five visitors each have three stops, spending 12–18 seconds at each desk
+before walking to the next one. They finish in the waiting area. Aim at
+someone and use Interact to hear about their application.
+
+Choose **Any gossip?** during casual conversation, or ask an officer before
+choosing a committee assignment. Each of the nine people has four disputes.
+Advice travels to the other person, who reacts when you next speak. Their
+first feud can also lead to a second choice and a reply to the instigator.
+Completed topics stay closed for the rest of the run. Gossip is optional
+and has no effect on scholarship eligibility.
+
+Join behind the last person on the brass marks. The queue keeps your place
+as it advances. Cutting ahead or trying to talk past someone gets you moved
+aside; rejoin at the back. Talk to the offended visitor while they’re still
+angry to apologise or provoke them. Leaving the lane gives up your place.
+
 ## Committee duty
 
 Each of the four requirements starts with a hold at its issuing counter.
@@ -100,6 +118,8 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . --script res://tests/quest_flow_test.gd
 godot --headless --path . --script res://tests/office_architecture_test.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/office_playthrough_test.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/visitors_test.gd
+godot --headless --path . --script res://tests/office_gossip_test.gd
 ```
 
 With the matching Windows export templates installed:

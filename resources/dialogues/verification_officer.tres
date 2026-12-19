@@ -8,5 +8,5 @@ npc_id = &"verification_officer"
 speaker = "Identification Officer"
 department = "Civilian Identification Department  /  03"
 action_text = "Speak to ID officer"
-ready_lines = Array[String](["Attach your original school and corrected residential certificates. Check your details before you sign."])
-completed_lines = Array[String](["Here’s your Civilian ID. Take it and your request letter to the main officer."])
+ready_lines = Array[String](["Duto original, please. School and corrected residential certificates. Check your details before signing. Your daaknaam may be on the ration shop’s khata. It has no business here."])
+completed_lines = Array[String](["Your Civilian ID. Take it and your request letter to Main Approval. Aar shunun, if anybody says ‘I know her from the para’, send them here. I have a few questions."])

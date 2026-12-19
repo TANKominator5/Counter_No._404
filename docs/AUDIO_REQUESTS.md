@@ -5,6 +5,27 @@ integrated as Ogg Vorbis. The supplier permits use, modification,
 redistribution, and shipment without attribution. No external recordings
 or samples were used. The source delivery note remains in `Made_Assets/`.
 
+## Spatial effects
+
+The additional recordings in `assets/audio/foley/` are from OpenGameArt.
+All five packs are dedicated to the public domain under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They are
+bundled with the game and require no network connection.
+
+| Source | Recordings used |
+| --- | --- |
+| [Footsteps](https://opengameart.org/content/footsteps-0) — GboxMikeFozzy | 01–06, for player and visitor footsteps |
+| [Various Paper Sound Effects](https://opengameart.org/content/various-paper-sound-effects) — Luckius | Paper sounds 1–3, for folder actions, counter handovers and printer feeds |
+| [Pencil Sounds](https://opengameart.org/content/pencil-sounds) — AntumDeluge, from [NachtmahrTV](https://freesound.org/s/571800/) | `pencil_write.flac`, for the four officers writing |
+| [Mechanical Sounds](https://opengameart.org/content/mechanical-sounds) — Brian MacIntosh (BMacZero) | `lightclunk1/2.wav` and `mechanical1/2.wav`, for copier and ID printer mechanisms |
+| [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) — rubberduck | `machine_01.ogg` and `machine_03.ogg`, for copier and ID printer motors |
+
+These are mono 44.1 kHz Vorbis edits with low-frequency rumble filtered,
+short fades and level adjustments. The two machine cycles layer motor,
+mechanism and paper recordings at different speeds. The Office bus adds
+light room reflections to the spatial effects and the existing approval
+stamp. The two original background tones stay on Master.
+
 ## Approval stamp
 
 Request ID: AUDIO-STAMP-001

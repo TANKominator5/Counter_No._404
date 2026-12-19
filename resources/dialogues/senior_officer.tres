@@ -8,5 +8,5 @@ npc_id = &"senior_officer"
 speaker = "Main Officer"
 department = "Main Approval Office  /  04"
 action_text = "Speak to main officer"
-ready_lines = Array[String](["Scholarship application? Let me see your letter. Yes, I can open a file for you.", "Ask Education for your High School Certificate. Bring me a photocopy and keep the original."])
-completed_lines = Array[String](["Your ID matches the letter, and both copies are here. Congratulations, Anika. Your scholarship is approved."])
+ready_lines = Array[String](["Anika, esho esho! On this auspicious occasion, in the presence of… achha, just the two of us? Never mind. I hereby inaugurate your scholarship file.", "Ask Education for your High School Certificate. Keep the original and bring me a photocopy. Tell Didi I sent you. Actually, don’t. She’ll send you back."])
+completed_lines = Array[String](["Anika, your scholarship is approved. Shabash! Go on, call home. Tell them the good news. I’ll keep quiet. …Put it on speaker once, na?"])

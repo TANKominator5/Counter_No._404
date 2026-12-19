@@ -13,15 +13,17 @@ const HASTY_SPEED := 1.68 / 0.72
 
 @export_enum("receptionist", "records_clerk", "verification_officer", "senior_officer")
 var uniform: String = "receptionist"
+var civilian := false
 @export_enum("Idle", "Writing", "Listening", "Walk", "HastyWalk") var motion: String = "Idle"
 
 @onready var player: AnimationPlayer = $Rig/AnimationPlayer
-@onready var _pen := BoneAttachment3D.new()
+var _pen: BoneAttachment3D
 
 
 func _ready() -> void:
 	set_uniform(uniform)
-	_make_writing_props()
+	if not civilian:
+		_make_writing_props()
 	play(motion)
 
 
@@ -45,6 +47,10 @@ func set_uniform(id: StringName) -> void:
 	fabric.roughness = 0.91
 	fabric.metallic_specular = 0.18
 	$Rig/Skeleton3D/Staff.material_override = fabric
+	$Rig/Skeleton3D/Staff.visible = not civilian
+	$Rig/Skeleton3D/Civilian.visible = civilian
+	if civilian:
+		$Rig/Skeleton3D/Civilian.material_override = fabric.duplicate()
 	var selected := UNIFORMS.keys().find(id)
 	for i in UNIFORMS.size():
 		var portrait: MeshInstance3D = $Rig/Skeleton3D.get_node("Portrait%d" % i)
@@ -55,10 +61,22 @@ func set_uniform(id: StringName) -> void:
 func play(clip: StringName, blend := 0.0) -> void:
 	motion = clip
 	$WritingProps.visible = clip in [&"Writing", &"Listening"]
-	_pen.visible = $WritingProps.visible
+	if _pen:
+		_pen.visible = $WritingProps.visible
 	player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	player.play(clip, blend)
 	player.advance(0)
+
+
+func carry_file(shirt: Color, cover: Color) -> void:
+	_contact_shadow(self, Vector3(0, 0.006, 0.04), Vector2(0.85, 0.65))
+	$Rig/Skeleton3D/Civilian.material_override.albedo_color = shirt
+	var hand := BoneAttachment3D.new()
+	$Rig/Skeleton3D.add_child(hand)
+	hand.bone_name = &"HandL"
+	_block(hand, Vector3(0.043, -0.17, 0), Vector3(0.018, 0.246, 0.32), cover)
+	_block(hand, Vector3(0.043, -0.166, 0), Vector3(0.012, 0.245, 0.31), Color("#eee3c9"))
+	_block(hand, Vector3(0.053, -0.11, 0.06), Vector3(0.002, 0.045, 0.115), Color("#eee3c9"))
 
 
 func pass_sheet() -> void:
@@ -79,6 +97,7 @@ func pass_sheet() -> void:
 
 
 func _make_writing_props() -> void:
+	_pen = BoneAttachment3D.new()
 	var props := $WritingProps
 	var frame := Color("#333738")
 	var cushion := Color("#375951")
@@ -97,6 +116,12 @@ func _make_writing_props() -> void:
 	_block(props, Vector3(-0.069, 0.7646, 0.666), Vector3(0.12, 0.0002, 0.009), frame)
 
 	# Soft contact beneath the wrists, including the part resting on the paper.
+	for x in [-0.14, 0.1]:
+		_contact_shadow(props, Vector3(x, 0.7653, 0.46), Vector2(0.21, 0.22))
+	_make_pen(frame)
+
+
+func _contact_shadow(parent: Node3D, at: Vector3, size: Vector2) -> void:
 	var shade := GradientTexture2D.new()
 	shade.gradient = Gradient.new()
 	shade.gradient.colors = PackedColorArray([Color("#261b16ab"), Color("#261b1600")])
@@ -108,15 +133,16 @@ func _make_writing_props() -> void:
 	contact.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	contact.albedo_texture = shade
 	var patch := PlaneMesh.new()
-	patch.size = Vector2(0.21, 0.22)
+	patch.size = size
 	patch.material = contact
-	for x in [-0.14, 0.1]:
-		var shadow := MeshInstance3D.new()
-		shadow.mesh = patch
-		shadow.position = Vector3(x, 0.7653, 0.46)
-		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		props.add_child(shadow)
+	var shadow := MeshInstance3D.new()
+	shadow.mesh = patch
+	shadow.position = at
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(shadow)
 
+
+func _make_pen(frame: Color) -> void:
 	_pen.name = "Pen"
 	$Rig/Skeleton3D.add_child(_pen)
 	_pen.bone_name = &"HandR"

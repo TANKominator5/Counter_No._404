@@ -31,6 +31,9 @@ func _run() -> void:
 	var corridor_tone: AudioStreamPlayer3D = _office.get_node("CorridorAmbience")
 	_check(office_tone.playing and (office_tone.stream as AudioStreamOggVorbis).loop, "Office room tone starts and loops")
 	_check(corridor_tone.playing and (corridor_tone.stream as AudioStreamOggVorbis).loop, "Corridor room tone starts and loops")
+	var bus := AudioServer.get_bus_index(&"Office")
+	_check(bus > 0 and AudioServer.get_bus_effect_count(bus) > 0 and AudioServer.get_bus_effect(bus, 0) is AudioEffectReverb,
+			"Spatial sounds route through office reverb")
 	for door in ["XeroxDoor", "SeniorDoor", "RecordsDoor", "VerificationDoor"]:
 		var path := "Furnishings/%s/Model/InteriorDoor/DoorLeaf" % door
 		var leaf := _office.office.get_node_or_null(path) as MeshInstance3D
@@ -171,6 +174,9 @@ func _playthrough() -> void:
 	await _capture("id_application")
 	await _fill(QuestManager.BIRTH_DATE, QuestManager.FULL_NAME)
 	_check(_office.quests.id_remaining > 0, "ID printer started")
+	var printer := _office.sounds._printer
+	_check(printer.playing and absf(printer.stream.get_length() - QuestManager.ID_SECONDS) < 0.05,
+			"ID printer plays the full print cycle")
 	await _ticks(190)
 	await _click("Collect Civilian ID")
 	await _click("Put in folder")
@@ -252,6 +258,19 @@ func _pass_circular(station: String, retry := false) -> void:
 func _enter(hall: Vector2, destination: Vector2) -> void:
 	await _walk_to(hall)
 	await _walk_to(Vector2(destination.x, hall.y))
+	for id in _office.visitors.lines:
+		var desk: Vector3 = _office.visitors.desks[id]
+		if destination.distance_to(Vector2(desk.x, desk.z + 1.65)) > 0.1:
+			continue
+		var line: Array = _office.visitors.lines[id]
+		var slot := _office.visitors._slot(id, line.size())
+		await _walk_to(Vector2(slot.x, slot.z))
+		for tick in 6000:
+			if line.is_empty() or line.front() == _player:
+				break
+			await physics_frame
+		_check(line.has(_player) and line.front() == _player, "Waited our turn at " + str(id))
+		await _ticks(35)
 	await _walk_to(destination)
 
 
@@ -268,7 +287,11 @@ func _copy_and_file() -> void:
 	await _press(&"interact")
 	var original := _office.quests.inventory.get_item(_office.quests.current.id)
 	await _take(original.display_name)
+	_check(_office.sounds._hands.playing, "Taking a document rustles the paper")
 	await _click("Generate photocopy")
+	var sound := _office.sounds._copier
+	_check(sound.playing and sound.global_position.distance_to(Vector3(-12, 0.94, -5.6)) < 0.5,
+			"Copier sound comes from the selected machine")
 	await _click("Put in folder")
 	await _leave(MIDDLE)
 	await _enter(MIDDLE, APPROVAL)

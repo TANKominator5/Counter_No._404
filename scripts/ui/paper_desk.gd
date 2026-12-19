@@ -18,6 +18,7 @@ const FORMS := {
 }
 
 signal closed
+signal paper_moved
 signal submitted(kind: StringName)
 var bag: DocumentInventory
 var folder_open := false
@@ -211,16 +212,19 @@ func _select(id: StringName) -> void:
 
 
 func _take(id: StringName) -> void:
+	paper_moved.emit()
 	bag.take_out(id)
 	_select(id)
 
 
 func _inspect(id: StringName) -> void:
+	paper_moved.emit()
 	_inspecting = bag.inspect(id) != null
 	_draw_folder()
 
 
 func _file(id: StringName) -> void:
+	paper_moved.emit()
 	bag.file(id)
 	if id == _required:
 		_required = &""

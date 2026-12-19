@@ -131,6 +131,7 @@ loft("Neck", 2, [(1.46,.083,.089),(1.485,.076,.078),(1.497,.069,.071)])
 for s in (-1,1):
     loft("Chest", 2, [(1.396,.003,.004,.118,s*.059),(1.462,.045,.023,.086,s*.054),
                       (1.499,.026,.022,.062,s*.052)], 8)
+uniform_start = len(faces)
 loft("Chest", 4, [(1.048,.003,.008,.132),(1.09,.039,.01,.13),(1.19,.032,.01,.121),
                   (1.33,.025,.01,.14),(1.436,.016,.01,.115)], 8, ("Spine",1.34,1.1))
 loft("Chest", 4, [(1.423,.014,.015,.116),(1.468,.027,.021,.102),(1.478,.025,.015,.088)], 8)
@@ -139,6 +140,7 @@ loft("Chest", 4, [(1.332,.046,.009,.138,.099),(1.348,.046,.009,.138,.099)], 8)
 oval("Chest",9,.078,1.308,.145,.012,.016,.003)
 for y in [1.302,1.314]:
     oval("Chest",7,.115,y,.145,.018,.002,.003)
+uniform_end = len(faces)
 
 for s, side in [(-1,"R"), (1,"L")]:
     x = s*.203
@@ -406,7 +408,7 @@ def emit_mesh():
     cross = np.cross(b-a,c-a)
     for col in tri.T:
         np.add.at(normals,col,cross)
-    normals /= np.linalg.norm(normals,axis=1)[:,None]
+    normals /= np.maximum(np.linalg.norm(normals,axis=1)[:,None],1e-12)
     # Bake local contact shading into the skin, cuffs and hair. No runtime rays.
     scene = rtcore_scene.EmbreeScene()
     mesh = mesh_construction.TriangleMesh(scene,points[tri].astype("f"))
@@ -426,6 +428,13 @@ def emit_mesh():
     g["meshes"].append(dict(primitives=[dict(attributes=attrs,indices=accessor(tri.flatten(),"SCALAR",True))]))
 
 
+emit_mesh()
+# Civilian shirts share the skeleton but have buttons instead of ties and badges.
+del faces[uniform_start:uniform_end]
+for y,z in [(1.44,.111),(1.38,.127),(1.33,.136)]:
+    oval("Chest",6,0,y,z,.004,.004,.003)
+g["scenes"][0]["nodes"].append(len(g["nodes"]))
+g["nodes"].append(dict(name="Civilian",mesh=len(g["meshes"]),skin=0))
 emit_mesh()
 for style in range(4):
     positions, uv, joints, weights, faces = [], [], [], [], []

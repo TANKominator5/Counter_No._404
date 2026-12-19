@@ -1,0 +1,87 @@
+extends RefCounted
+
+const VOICES := {
+	&"receptionist": {
+		"redirect": [
+			"Right building, wrong counter. Half a mark for getting the building.",
+			"Anika, question ta poro. Half the answer’s in the question.",
+			"Back again? I should start charging you monthly. Tuesday, Thursday, Saturday batch.",
+			"Chokh kothay? I’ve underlined the important bit.",
+			"Don’t say ‘Didi, ektu dekhe din’. I did look. Now you look.",
+			"Tomorrow bring a guardian. Preferably one who reads the notice board.",
+		],
+		"offer": "Surprise test! Oi, oi mukh ta. That’s why I miss teaching Class Ten. Pass an oral check on this circular, or run a little errand for the committee.",
+		"complaint": [
+			["Baah. Good question. Ten marks.", "Minus ten for talking while I’m talking.", "What’s left? Bolo. Don’t count on your fingers."],
+			["I wanted to teach Bangla. They gave me committee duty.", "You wanted a scholarship. You got me.", "Now tell me, whose loss is greater? Give reasons. Five marks."],
+			["You sound exactly like my last tuition batch.", "‘Didi, eta ki porikkhay ashbe?’", "It wasn’t going to. Then they asked."],
+		],
+		"read": ["Khata bondho. Eyes here. I can see you reading ahead.", "Abar shuru kori. This time listen past the first line.", "Last bench, stop talking. …Sorry, habit."],
+		"fail": ["Dhush! You knew this! Again, from the top.", "Ke bolechhe? Who’s giving you suggestions? Give me their number. I’ll teach both of you.", "I’d put a little star beside your name in pencil. Good thing it was pencil. Again."],
+		"pass": "Ekdom thik. See? No private tuition needed. Don’t repeat that outside. Now, your scholarship.",
+		"witness": "They won’t let me sign twice. Apparently I gave myself 101 out of 100 last time.",
+		"ready": ["Back to your paper. Birth certificate number and high school ID. Both on the request letter. Duto-i, Anika.", "Open-book test. Copy the birth certificate number and high school ID from your request letter. Nijer ta, please."],
+	},
+	&"records_clerk": {
+		"redirect": [
+			"Dekhun, I could say ‘come tomorrow’. You’d come straight back to me tomorrow. Let’s avoid that.",
+			"Ke pathalo? Main Approval? Of course. That man sends his lunchbox here for address verification.",
+			"I’ve told you once, Didi. Any louder and the union will think I’m working through tiffin.",
+			"Wrong desk. Ektu side please, you’re standing on the only cool patch under the fan.",
+			"Don’t leave the file here. Leave it five minutes and it’ll acquire a holding number.",
+			"Abar ekhane? You’ve spent enough time here to qualify as a tenant.",
+		],
+		"offer": "Ki mushkil. I only went to wash my tiffin box. Came back, this committee file’s on my chair. Pass the circular’s oral check or help me get it off my table.",
+		"complaint": [
+			["Officially? Kichhu na. Nothing.", "Unofficially, your file’s at the bottom. This one’s on top.", "You want me to lift the whole pile? With my spondylitis?"],
+			["I told them, ‘The girl has come from so far.’", "They said, ‘How far? Get proof of address.’", "See what happens when I try to help?"],
+			["We can put your objection in writing.", "Then I’ll have to find the objection register.", "Last seen under the short leg of a table. That table’s gone to Barasat."],
+		],
+		"read": ["Ektu dhorun, hold this corner. The fan takes page three every day.", "From the beginning. The brown ring’s from my cha. Read around it.", "Again? Achha. This time I’ll read the bit under the staple also."],
+		"fail": ["O baba, wrong. I’d already put a tick. Pass the whitener. We’ll start again.", "That answer was correct till last Tuesday. New circular. Listen again.", "No, no. Don’t write that down. If it’s in writing, I’ll have to deny it in writing. Again."],
+		"pass": "Haan, hoye gechhe. This file can go to the almirah. Second shelf, behind the wedding cards. Now yours.",
+		"witness": "One signature is duty. Two signatures, suddenly I’m responsible.",
+		"ready": ["Compare the record with your letter. If it’s wrong, request a correction form. Aaste bolben. The superintendent’s having tea next door.", "Check the name against your letter. Ask for a correction form if it’s wrong. Please don’t call Maya-di over. I beg you."],
+	},
+	&"verification_officer": {
+		"redirect": [
+			"Apni thik. Counter bhul. I’ve checked both.",
+			"I remember you. Same bag, same file. Different expression.",
+			"You said ‘just passing’. This is a dead end.",
+			"That man at Main Approval said ‘just go and see’, didn’t he? Fine. You’ve seen.",
+			"Interesting. Your feet came here. Your eyes went straight to the exit.",
+			"One minute. Who told you to come here? Full name, please. ‘Oi dada’ is half the building.",
+		],
+		"offer": "Two ways to clear the committee hold. Hear the circular and pass an oral check, or collect the item. Bhebe bolun. I remember first answers.",
+		"complaint": [
+			["You answered a question with a question.", "Ami? When did I do that?", "…Achha. Well played."],
+			["You want to know who put your file on hold.", "Someone who knew exactly when you’d arrive. Someone with access to this drawer.", "Haan, ami. I like to see how people get there."],
+			["You sound just like my neighbour. ‘Didi, eto proshno keno?’", "She told me her son was studying in Delhi.", "I saw him buying egg roll at Gariahat. No luggage."],
+		],
+		"read": ["Mon diye shunun. I’ll be watching which bits you already know.", "Same circular. Same two people. Your pulse has changed.", "From the top. Last time you nodded before I got to the verb."],
+		"fail": ["Bhul. Your left eyebrow knew that before you did. Again.", "That’s what the last applicant said. You two came in the same auto? Let’s start over.", "No. Listen again. And tell your eyebrow there’s no need to help."],
+		"pass": "Haan. Your statement matches mine word for word. Normally that worries me. Today it’ll do.",
+		"witness": "I know my own signature. I’d like an independent opinion on the hand.",
+		"ready": ["Original school and corrected residential certificates, please. Check your details before signing. Ekbar bhalo kore.", "Both originals again: school and corrected residential certificates. Verify the details and sign. No pet names. Not even if everyone calls you Mampi."],
+	},
+	&"senior_officer": {
+		"redirect": [
+			"Aha, our scholarship candidate! A little more legwork before the prize distribution.",
+			"Esho, esho. Oh, you’ve come alone? I heard several people clapping. Must be upstairs.",
+			"Your file is progressing beautifully. I’ve mentioned it in two speeches already.",
+			"I’ve got the stamp raised. Ektu taratari. Frozen shoulder.",
+			"Consider me your chief patron. Any actual work, please see the relevant department.",
+			"Take your time. The photographer’s still at a rice ceremony in Behala.",
+		],
+		"offer": "Shroddheyo… achha, where’s everybody gone? Anika, we have a quorum if I count myself as chairman and member. Pass the oral check on my circular or do a committee errand.",
+		"complaint": [
+			["Absolutely nothing. Would you like to complain?", "Obhijog shunbo ami. I’m also the complaints officer.", "I’ve heard both sides. Very moving. Especially my side."],
+			["Think of your graduation. Proud parents, flowers, a distinguished chief guest.", "Somebody whispers, ‘Uni ke?’ Who’s that gentleman?", "That’s me, Anika. Don’t forget to invite me."],
+			["The para club asked me the same thing about my name on their Pujo banner.", "‘Dada, what exactly did you contribute?’", "The quote at the bottom. ‘With best wishes.’ Mine."],
+		],
+		"read": ["Ami beshi shomoy nebo na. I see you’ve heard that one before.", "An encore! Even at our Bijoya programme they never ask me twice.", "The mic is off? Never mind. I’ve addressed a full pandal during load shedding."],
+		"fail": ["Ah, no. A small round of applause for trying. Now I get to read it again.", "Wrong, but nicely delivered. Listen to how I use the pauses this time.", "Alas. Once more from the top. Biren, du cup cha!"],
+		"pass": "Shabash! Passed unanimously. Let the minutes show there was spontaneous applause. Now, your application.",
+		"witness": "A signature of this stature ought to have an audience.",
+	},
+}

@@ -107,26 +107,19 @@ func _start() -> void:
 	_menu.hide()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	queue_redraw()
-	if ResourceLoader.load_threaded_request(OFFICE, "PackedScene") != OK:
-		_load_failed()
-		return
 	set_process(true)
 
 
 func _process(delta: float) -> void:
 	_elapsed += delta
 	queue_redraw()
-	match ResourceLoader.load_threaded_get_status(OFFICE):
-		ResourceLoader.THREAD_LOAD_LOADED:
-			# Avoid flashing the screen for a single frame on cached starts.
-			if _elapsed < 0.65:
-				return
-			set_process(false)
-			var office := ResourceLoader.load_threaded_get(OFFICE) as PackedScene
-			if not office or get_tree().change_scene_to_packed(office) != OK:
-				_load_failed()
-		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_load_failed()
+	# Draw the loading screen first. The office's shared imported scenes fail
+	# to load reliably through Godot's threaded loader on a cold start.
+	if _elapsed < 0.65:
+		return
+	set_process(false)
+	if get_tree().change_scene_to_file(OFFICE) != OK:
+		_load_failed()
 
 
 func _load_failed() -> void:

@@ -28,7 +28,10 @@ func _run() -> void:
 	menu._start_button.pressed.emit()
 	var loading_visible: bool = menu._loading and not menu._home.is_visible_in_tree()
 	await _capture("loading")
-	await scene_changed
+	for _frame in range(600):
+		if current_scene is OfficeSession or (is_instance_valid(menu) and not menu._loading):
+			break
+		await process_frame
 	var ok := not conflict.is_empty() and changed.is_empty() and defaults_ok and restored and saved == OK
 	if ok and loading_visible and current_scene is OfficeSession:
 		print("PASS: menu, duplicate key rejection, reset, persistence and loading into the office")

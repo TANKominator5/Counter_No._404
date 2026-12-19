@@ -66,6 +66,10 @@ func play(clip: StringName, blend := 0.0) -> void:
 	player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	player.play(clip, blend)
 	player.advance(0)
+	if _pen:
+		# Keep the pen in the evaluated hand pose before the next skeleton update.
+		var skeleton: Skeleton3D = $Rig/Skeleton3D
+		_pen.transform = skeleton.get_bone_global_pose(_pen.get_bone_idx())
 
 
 func carry_file(shirt: Color, cover: Color) -> void:
